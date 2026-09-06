@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bản đồ mộ — Gia Phả</title>
+  </head>
+  <body class="antialiased">
+    <div id="app-shell"></div>
+
+    <div class="page-wrapper">
+      <div class="container-fluid py-2">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h2 class="page-title mb-0" id="family-name">Bản đồ mộ</h2>
+          <a id="back-link" href="#" class="btn btn-outline-secondary">← Về cây gia phả</a>
+        </div>
+        <div id="map-error" class="alert alert-danger d-none" role="alert"></div>
+        <div id="map-empty" class="alert alert-info d-none" role="alert">
+          Chưa có ngôi mộ nào có tọa độ. Vào chi tiết từng người để thêm kinh độ/vĩ độ.
+        </div>
+        <div class="card">
+          <div id="map" style="width:100%; height:75vh;"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/tomb-map.js"></script>
+  </body>
+</html>

@@ -1,0 +1,363 @@
+import '@tabler/core/dist/css/tabler.min.css'
+import 'family-chart/styles/family-chart.css'
+import './style.css'
+import './tree.css'
+import * as d3 from 'd3'
+import * as f3 from 'family-chart'
+import { Modal } from '@tabler/core/dist/js/tabler.esm.js'
+import { mountAppShell } from './lib/shell.js'
+import { apiFetch, ApiError } from './lib/api.js'
+import { computeOperations } from './lib/tree-diff.js'
+
+const familyId = new URL(window.location.href).searchParams.get('family')
+const familyNameEl = document.getElementById('family-name')
+const saveStatus = document.getElementById('save-status')
+const saveBtn = document.getElementById('save-btn')
+const addMemberBtn = document.getElementById('add-member-btn')
+const themeToggleBtn = document.getElementById('theme-toggle-btn')
+const treeHint = document.getElementById('tree-hint')
+const emptyState = document.getElementById('empty-state')
+const familyChartEl = document.getElementById('FamilyChart')
+const chartCard = familyChartEl.closest('.card')
+const tombMapLink = document.getElementById('tomb-map-link')
+tombMapLink.href = `/tomb-map.html?family=${familyId}`
+
+const THEME_KEY = 'tree-theme'
+function applyTheme(theme) {
+  familyChartEl.classList.toggle('theme-dark', theme === 'dark')
+  themeToggleBtn.textContent = theme === 'dark' ? '☀️ Nền sáng' : '🌙 Nền tối'
+}
+applyTheme(localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light')
+themeToggleBtn.addEventListener('click', () => {
+  const next = familyChartEl.classList.contains('theme-dark') ? 'light' : 'dark'
+  localStorage.setItem(THEME_KEY, next)
+  applyTheme(next)
+})
+
+if (!familyId) {
+  document.body.innerHTML = '<div class="container py-5"><div class="alert alert-danger">Thiếu tham số family trên đường dẫn.</div></div>'
+  throw new Error('Missing family id')
+}
+
+let serverSnapshot = []
+let f3Chart
+let f3EditTree
+
+function setStatus(text, tone) {
+  saveStatus.textContent = text
+  saveStatus.classList.remove('text-warning', 'text-success', 'text-danger')
+  if (tone) saveStatus.classList.add(tone)
+}
+
+function populatePersonSelect(data) {
+  const optionsHtml = data
+    .map((d) => `<option value="${d.id}">${d.data['last name'] || ''} ${d.data['first name'] || ''}</option>`)
+    .join('')
+  for (const selector of ['#photo-form select[name="personId"]', '#invite-form select[name="personId"]']) {
+    document.querySelector(selector).innerHTML = optionsHtml
+  }
+}
+
+// Put a persistent pencil (edit) + plus (add relative) icon on every card, so adding
+// someone doesn't require first discovering that a card is clickable. Loosely based on
+// family-chart's own "custom elements and actions" example, but with every
+// onCardClickDefault() call removed: that method does store.updateMainId() +
+// updateTree(), i.e. it *recenters the whole tree on whatever card you clicked* — the
+// doc example wants that (it's a click-to-navigate demo), but for us it was the actual
+// cause of "cards flash/jump around on every click": open()/closeForm() alone already
+// show/hide the edit form without touching layout, confirmed by reading the library
+// source (cardEditForm() never calls updateTree()) — so recentering here was pure
+// unwanted side effect, not something the edit/add flow needs to function.
+function setupCardActions(f3Card, f3EditTree) {
+  f3Card.setOnCardUpdate(function (d) {
+    if (d.data._new_rel_data) return
+    if (f3EditTree.isRemovingRelative()) return
+
+    const card = this.querySelector('.card-inner')
+
+    d3.select(card)
+      .append('div')
+      .attr('class', 'f3-svg-circle-hover')
+      .attr('style', 'cursor:pointer;width:22px;height:22px;position:absolute;top:0;right:0;')
+      .attr('title', 'Sửa thông tin người này')
+      .html(f3.icons.userEditSvgIcon())
+      .on('click', (e) => {
+        e.stopPropagation()
+        f3EditTree.open(d.data)
+      })
+
+    d3.select(card)
+      .append('div')
+      .attr('class', 'f3-svg-circle-hover')
+      .attr('style', 'cursor:pointer;width:22px;height:22px;position:absolute;top:0;right:25px;')
+      .attr('title', 'Thêm vợ/chồng, con, hoặc cha/mẹ cho người này')
+      .html(f3.icons.userPlusSvgIcon())
+      .on('click', (e) => {
+        e.stopPropagation()
+        const activeId = f3EditTree.addRelativeInstance.datum?.id
+        if (f3EditTree.isAddingRelative()) {
+          f3EditTree.addRelativeInstance.onCancel()
+          if (activeId === d.data.id) return // clicking the same card's + again just cancels
+        }
+        f3EditTree.open(d.data)
+        document.querySelector('.f3-add-relative-btn')?.click()
+      })
+  })
+
+  f3Card.setOnCardClick((e, d) => {
+    if (f3EditTree.isAddingRelative()) {
+      if (d.data._new_rel_data) {
+        f3EditTree.open(d.data)
+      } else {
+        f3EditTree.addRelativeInstance.onCancel()
+        f3EditTree.closeForm()
+      }
+    } else {
+      f3EditTree.open(d.data)
+    }
+  })
+}
+
+const GENDER_LABEL_VI = { M: 'Nam', F: 'Nữ' }
+
+// family-chart's edit form is otherwise entirely in English (Cancel/Submit/Delete/
+// Remove Relation/Male/Female) with no label-customization API for any of it — verified
+// by screenshot, not a guess: those strings are baked directly into the library's HTML
+// templates. onFormCreation is the only hook that runs after each (re)render, so this
+// walks the rendered form and both fixes that and adds the photo-upload button (which
+// also needed to move: it was originally prepended above the close/×, reading as part
+// of the panel's header bar rather than a button — moved to sit with Cancel/Submit
+// instead, where a form action is actually expected).
+function setupFormCustomizations(f3EditTree) {
+  f3EditTree.setOnFormCreation(({ cont, form_creator }) => {
+    const cancelBtn = cont.querySelector('.f3-cancel-btn')
+    if (cancelBtn) cancelBtn.textContent = 'Hủy'
+    const submitBtn = cont.querySelector('button[type="submit"]')
+    if (submitBtn) submitBtn.textContent = 'Lưu'
+    const deleteBtn = cont.querySelector('.f3-delete-btn')
+    if (deleteBtn) deleteBtn.textContent = 'Xóa người này'
+    const removeRelBtn = cont.querySelector('.f3-remove-relative-btn')
+    if (removeRelBtn) removeRelBtn.textContent = removeRelBtn.classList.contains('active') ? 'Hủy xóa quan hệ' : 'Xóa mối quan hệ'
+    cont.querySelectorAll('.f3-radio-group label').forEach((label) => {
+      const input = label.querySelector('input[type="radio"]')
+      const vi = GENDER_LABEL_VI[input?.value]
+      if (!vi) return
+      // Match by content ("Male"/"Female"), not position: the template's leading
+      // whitespace before <input> is its own text node too, so grabbing the *first*
+      // text-node child (tried first) replaces that blank node instead and leaves the
+      // real "Male"/"Female" text sitting right after it, unreplaced.
+      const textNode = [...label.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /Male|Female/.test(n.textContent))
+      if (textNode) textNode.textContent = ` ${vi}`
+    })
+
+    if (form_creator.new_rel) return // person doesn't exist yet — nothing to attach a photo to
+    const formButtons = cont.querySelector('.f3-form-buttons')
+    if (!formButtons) return
+    const photoBtn = document.createElement('button')
+    photoBtn.type = 'button'
+    photoBtn.className = 'btn btn-outline-secondary btn-sm w-100 mb-2'
+    photoBtn.textContent = '📷 Đổi ảnh đại diện'
+    photoBtn.addEventListener('click', () => {
+      document.querySelector('#photo-form select[name="personId"]').value = form_creator.datum_id
+      Modal.getOrCreateInstance(document.getElementById('photo-modal')).show()
+    })
+    formButtons.before(photoBtn)
+  })
+}
+
+async function loadTree() {
+  const { family, data } = await apiFetch(`/api/families/${familyId}/tree`)
+  familyNameEl.textContent = family.name
+  serverSnapshot = data
+  populatePersonSelect(data)
+
+  emptyState.classList.toggle('d-none', data.length > 0)
+  chartCard.classList.toggle('d-none', data.length === 0)
+  treeHint.classList.toggle('d-none', data.length === 0)
+
+  if (data.length === 0) return
+
+  if (!f3Chart) {
+    f3Chart = f3.createChart('#FamilyChart', structuredClone(data))
+    const f3Card = f3Chart.setCardHtml().setCardDisplay([['first name', 'last name'], ['birthday']])
+    f3EditTree = f3Chart
+      .editTree()
+      // 'gender' deliberately left out: the library always renders its own gender
+      // radio buttons regardless of setFields() (see getGenderField() in the library
+      // source) — including it here a second time as a plain text field made a second
+      // <input name="gender"> that fought the radio buttons for the same form value.
+      .setFields([
+        { id: 'first name', type: 'text', label: 'Tên' },
+        { id: 'last name', type: 'text', label: 'Họ' },
+        { id: 'birthday', type: 'text', label: 'Ngày sinh' },
+        { id: 'death', type: 'text', label: 'Ngày mất (để trống nếu còn sống)' },
+        { id: 'birthplace', type: 'text', label: 'Nơi sinh' },
+        { id: 'deathplace', type: 'text', label: 'Nơi mất' },
+        { id: 'profession', type: 'textarea', label: 'Nghề nghiệp' },
+        { id: 'bio', type: 'textarea', label: 'Tiểu sử' },
+      ])
+      .setEditFirst(true)
+      .setOnChange(() => setStatus('Có thay đổi chưa lưu', 'text-warning'))
+    f3EditTree.setEdit()
+    // The "Add spouse / son / daughter / father / mother" placeholder cards shown while
+    // adding a relative are hardcoded English too, but unlike Cancel/Submit/Male/Female
+    // this one has an actual public setter.
+    f3EditTree.addRelativeInstance.setAddRelLabels({
+      father: 'Thêm cha',
+      mother: 'Thêm mẹ',
+      spouse: 'Thêm vợ/chồng',
+      son: 'Thêm con trai',
+      daughter: 'Thêm con gái',
+    })
+    setupFormCustomizations(f3EditTree)
+    setupCardActions(f3Card, f3EditTree)
+    f3Chart.updateTree({ initial: true })
+  } else {
+    f3Chart.updateData(structuredClone(data))
+    f3Chart.updateTree()
+  }
+}
+
+async function init() {
+  let me
+  try {
+    ;({ user: me } = await apiFetch('/api/auth/me'))
+  } catch {
+    window.location.href = '/'
+    return
+  }
+
+  mountAppShell({ activeHref: '/trees.html', userEmail: me.email, isAdmin: me.isAdmin })
+
+  try {
+    await loadTree()
+  } catch (err) {
+    setStatus('')
+    document.getElementById('FamilyChart').innerHTML =
+      `<div class="alert alert-danger m-3">${err instanceof ApiError ? err.message : 'Không tải được cây gia phả.'}</div>`
+  }
+}
+
+addMemberBtn.addEventListener('click', () => {
+  if (serverSnapshot.length === 0) {
+    Modal.getOrCreateInstance(document.getElementById('add-first-person-modal')).show()
+    return
+  }
+  f3EditTree.addRelative()
+})
+
+const addFirstPersonForm = document.getElementById('add-first-person-form')
+const addFirstPersonError = document.getElementById('add-first-person-error')
+
+addFirstPersonForm.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  addFirstPersonError.classList.add('d-none')
+
+  const formData = new FormData(addFirstPersonForm)
+  try {
+    await apiFetch(`/api/families/${familyId}/persons`, {
+      method: 'POST',
+      body: JSON.stringify({
+        firstName: formData.get('firstName'),
+        lastName: formData.get('lastName') || '',
+        gender: formData.get('gender'),
+      }),
+    })
+    addFirstPersonForm.reset()
+    Modal.getOrCreateInstance(document.getElementById('add-first-person-modal')).hide()
+    await loadTree()
+  } catch (err) {
+    addFirstPersonError.textContent = err instanceof ApiError ? err.message : 'Không thêm được người này.'
+    addFirstPersonError.classList.remove('d-none')
+  }
+})
+
+saveBtn.addEventListener('click', async () => {
+  const nextData = f3EditTree.exportData()
+  const operations = computeOperations(serverSnapshot, nextData)
+
+  if (operations.length === 0) {
+    setStatus('Không có thay đổi.', 'text-secondary')
+    return
+  }
+
+  setStatus('Đang lưu…', 'text-secondary')
+  try {
+    await apiFetch(`/api/families/${familyId}/tree`, {
+      method: 'PATCH',
+      body: JSON.stringify({ operations }),
+    })
+    await loadTree()
+    setStatus('Đã lưu.', 'text-success')
+  } catch (err) {
+    setStatus(err instanceof ApiError ? err.message : 'Lưu thất bại.', 'text-danger')
+  }
+})
+
+const photoForm = document.getElementById('photo-form')
+const photoError = document.getElementById('photo-error')
+
+photoForm.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  photoError.classList.add('d-none')
+
+  const formData = new FormData(photoForm)
+  const personId = formData.get('personId')
+  const file = formData.get('photo')
+
+  if (!file || file.size === 0) {
+    photoError.textContent = 'Vui lòng chọn một tệp ảnh.'
+    photoError.classList.remove('d-none')
+    return
+  }
+
+  try {
+    const res = await fetch(`/api/persons/${personId}/photo`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    })
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      throw new Error(body?.error || `Tải ảnh thất bại (${res.status})`)
+    }
+    photoForm.reset()
+    Modal.getOrCreateInstance(document.getElementById('photo-modal')).hide()
+    await loadTree()
+  } catch (err) {
+    photoError.textContent = err.message || 'Tải ảnh thất bại.'
+    photoError.classList.remove('d-none')
+  }
+})
+
+const inviteForm = document.getElementById('invite-form')
+const inviteError = document.getElementById('invite-error')
+const inviteSuccess = document.getElementById('invite-success')
+
+inviteForm.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  inviteError.classList.add('d-none')
+  inviteSuccess.classList.add('d-none')
+
+  const formData = new FormData(inviteForm)
+  const personId = formData.get('personId')
+
+  try {
+    await apiFetch(`/api/families/${familyId}/persons/${personId}/invite`, {
+      method: 'POST',
+      body: JSON.stringify({
+        email: formData.get('email'),
+        grantRole: formData.get('grantModerator') ? 'moderator' : null,
+      }),
+    })
+    inviteForm.reset()
+    inviteSuccess.textContent = 'Đã gửi lời mời.'
+    inviteSuccess.classList.remove('d-none')
+  } catch (err) {
+    inviteError.textContent = err instanceof ApiError ? err.message : 'Gửi lời mời thất bại.'
+    inviteError.classList.remove('d-none')
+  }
+})
+
+init()

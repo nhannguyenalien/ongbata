@@ -1,0 +1,41 @@
+{
+  "simple_couple_and_child": [
+    { "id": 1, "parentId": 0, "type": 1, "gender": "M", "firstName": "Văn A", "lastName": "Nguyễn" },
+    { "id": 2, "parentId": 1, "type": 2, "gender": "F", "firstName": "Thị B", "lastName": "Trần" },
+    { "id": 3, "parentId": 1, "type": 1, "gender": "M", "firstName": "Văn C", "lastName": "Nguyễn" }
+  ],
+  "single_parent_no_spouse": [
+    { "id": 10, "parentId": 0, "type": 1, "gender": "F", "firstName": "Thị D", "lastName": "Lê" },
+    { "id": 11, "parentId": 10, "type": 1, "gender": "M", "firstName": "Văn E", "lastName": "Lê" }
+  ],
+  "remarriage_ambiguous_children": [
+    { "id": 20, "parentId": 0, "type": 1, "gender": "M", "firstName": "Văn F", "lastName": "Phạm" },
+    { "id": 21, "parentId": 20, "type": 2, "gender": "F", "firstName": "Thị G", "lastName": "Vũ" },
+    { "id": 22, "parentId": 20, "type": 3, "gender": "F", "firstName": "Thị H", "lastName": "Đặng" },
+    { "id": 23, "parentId": 20, "type": 1, "gender": "F", "firstName": "Thị I", "lastName": "Phạm" }
+  ],
+  "dangling_parent_reference": [
+    { "id": 30, "parentId": 999, "type": 1, "gender": "M", "firstName": "Văn K", "lastName": "Hồ" }
+  ],
+  "same_gender_spouse_pair": [
+    { "id": 40, "parentId": 0, "type": 1, "gender": "M", "firstName": "Văn L", "lastName": "Bùi" },
+    { "id": 41, "parentId": 40, "type": 2, "gender": "M", "firstName": "Văn M", "lastName": "Đỗ" }
+  ],
+  "missing_gender_spouse": [
+    { "id": 50, "parentId": 0, "type": 1, "gender": "M", "firstName": "Văn N", "lastName": "Ngô" },
+    { "id": 51, "parentId": 50, "type": 2, "gender": null, "firstName": "? ", "lastName": "Chưa rõ" }
+  ],
+  "stray_type4_row": [
+    { "id": 60, "parentId": 0, "type": 4, "gender": "M", "firstName": "Văn O", "lastName": "Dương" }
+  ],
+  "spouse_row_anchored_at_root": [
+    { "id": 70, "parentId": 0, "type": 2, "gender": "F", "firstName": "Thị P", "lastName": "Đinh" }
+  ],
+  "multi_generation": [
+    { "id": 80, "parentId": 0, "type": 1, "gender": "M", "firstName": "Ông", "lastName": "Tổ" },
+    { "id": 81, "parentId": 80, "type": 2, "gender": "F", "firstName": "Bà", "lastName": "Tổ" },
+    { "id": 82, "parentId": 80, "type": 1, "gender": "M", "firstName": "Con", "lastName": "Tổ" },
+    { "id": 83, "parentId": 82, "type": 2, "gender": "F", "firstName": "Dâu", "lastName": "Khác Họ" },
+    { "id": 84, "parentId": 82, "type": 1, "gender": "F", "firstName": "Cháu", "lastName": "Tổ" }
+  ]
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tài khoản — Gia Phả</title>
+  </head>
+  <body class="antialiased">
+    <div id="app-shell"></div>
+
+    <div class="page-wrapper">
+      <div class="page-body">
+        <div class="container-xl">
+          <h2 class="page-title mb-3">Tài khoản</h2>
+
+          <div id="checkout-notice" class="alert d-none" role="alert"></div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title">Gói cước</h3>
+              <div id="billing-error" class="alert alert-danger d-none" role="alert"></div>
+              <p>Đang dùng: <strong id="billing-plan-name"></strong></p>
+              <div class="d-flex gap-2">
+                <a href="/plans.html" class="btn btn-outline-primary">Xem các gói</a>
+                <button id="billing-portal-btn" type="button" class="btn btn-outline-secondary d-none">Quản lý thanh toán</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title">Thông tin cá nhân</h3>
+              <form id="profile-form">
+                <div id="profile-error" class="alert alert-danger d-none" role="alert"></div>
+                <div id="profile-success" class="alert alert-success d-none" role="alert"></div>
+                <div class="mb-3">
+                  <label class="form-label">Họ và tên</label>
+                  <input type="text" name="displayName" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Email</label>
+                  <input type="email" name="email" class="form-control" disabled />
+                </div>
+                <button type="submit" class="btn btn-primary">Lưu</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title">Đổi mật khẩu</h3>
+              <form id="password-form">
+                <div id="password-error" class="alert alert-danger d-none" role="alert"></div>
+                <div id="password-success" class="alert alert-success d-none" role="alert"></div>
+                <div class="mb-3">
+                  <label class="form-label">Mật khẩu hiện tại</label>
+                  <input type="password" name="currentPassword" class="form-control" autocomplete="current-password" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Mật khẩu mới</label>
+                  <input type="password" name="newPassword" class="form-control" autocomplete="new-password" minlength="8" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Đổi mật khẩu</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/account.js"></script>
+  </body>
+</html>

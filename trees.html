@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cây gia phả của tôi — Gia Phả</title>
+  </head>
+  <body class="antialiased">
+    <div id="app-shell"></div>
+
+    <div class="page-wrapper">
+      <div class="page-body">
+        <div class="container-xl">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="page-title mb-0">Cây gia phả của tôi</h2>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#create-tree-modal">
+              + Tạo cây gia phả mới
+            </button>
+          </div>
+          <div id="trees-error" class="alert alert-danger d-none" role="alert"></div>
+          <div id="trees-empty" class="empty d-none">
+            <p class="empty-title">Chưa có cây gia phả nào</p>
+            <p class="empty-subtitle text-secondary">Tạo cây gia phả đầu tiên của bạn để bắt đầu.</p>
+          </div>
+          <div id="trees-list" class="row row-cards"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="create-tree-modal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <form id="create-tree-form" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Tạo cây gia phả mới</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="create-tree-error" class="alert alert-danger d-none" role="alert"></div>
+            <div class="mb-3">
+              <label class="form-label">Tên gia phả</label>
+              <input type="text" name="name" class="form-control" placeholder="Gia phả họ Nguyễn" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Tạo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/src/trees.js"></script>
+  </body>
+</html>

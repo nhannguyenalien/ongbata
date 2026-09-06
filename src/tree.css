@@ -1,0 +1,79 @@
+/* Bigger, higher-contrast tree cards for readability (older users, small text was a
+   common complaint). Deliberately kept in a tree.html-only stylesheet, imported after
+   family-chart's own CSS: style.css is shared across every page's entry chunk, so Vite
+   hoists it into a common chunk that loads *before* the tree-only chunk in tree.html —
+   putting these overrides there means family-chart's same-specificity defaults would
+   win the cascade and silently no-op. */
+.f3 div.card-rect {
+  width: 160px;
+  min-height: 84px;
+  padding: 8px;
+}
+
+.f3 div.card-label {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* family-chart hardcodes the connector-line stroke to #fff via a JS .attr() call
+   (its own demo always runs on a dark canvas) — a plain class rule here still wins
+   over that, since SVG presentation attributes sit below stylesheet rules in the
+   cascade regardless of order. --background-color/--text-color are the library's own
+   theme variables (form panels, the "add new relative" ghost card, etc. all read
+   them) — overriding the variables rather than just painting the container means
+   the whole canvas re-themes consistently, not just the backdrop. #dark-toggle-btn in
+   tree.js flips .theme-dark for a dark canvas with light lines instead. */
+#FamilyChart.f3 {
+  --background-color: #fff;
+  --text-color: #1a1a1a;
+  --fc-line-color: #333;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  border-radius: 6px;
+}
+
+#FamilyChart.f3 .link {
+  stroke: var(--fc-line-color);
+}
+
+#FamilyChart.f3.theme-dark {
+  --background-color: rgb(33, 33, 33);
+  --text-color: #fff;
+  --fc-line-color: #e8e8e8;
+}
+
+/* Regular person cards keep fixed pastel backgrounds (--female-color/--male-color)
+   in both themes, so their label text stays pinned to dark rather than following
+   --text-color — white would be lower-contrast than dark on those pastels either way.
+   The "add relative" ghost card is deliberately left alone: it uses
+   var(--background-color) as its own background, so it needs --text-color to keep
+   tracking the theme to stay legible. */
+#FamilyChart.f3 div.card-female .card-label,
+#FamilyChart.f3 div.card-male .card-label,
+#FamilyChart.f3 div.card-genderless .card-label {
+  color: #1a1a1a;
+}
+
+/* Persistent edit/add-relative icons injected on every card (see setupCardActions in
+   tree.js) — a background circle so they read as buttons regardless of the card's own
+   gender-based text color, which the bare currentColor-filled icon alone doesn't give. */
+.f3 .f3-svg-circle-hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: background-color 0.15s ease-in-out;
+  z-index: 2;
+}
+
+.f3 .f3-svg-circle-hover:hover {
+  background: #fff;
+}
+
+.f3 .f3-svg-circle-hover svg {
+  width: 14px;
+  height: 14px;
+  color: #333;
+}

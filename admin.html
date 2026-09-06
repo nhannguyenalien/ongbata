@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản trị — Gia Phả</title>
+  </head>
+  <body class="antialiased">
+    <div id="app-shell"></div>
+
+    <div class="page-wrapper">
+      <div class="page-body">
+        <div class="container-xl">
+          <h2 class="page-title mb-3">Quản trị</h2>
+          <div id="admin-error" class="alert alert-danger d-none" role="alert"></div>
+
+          <div class="row row-cards mb-3" id="stats-row"></div>
+
+          <div class="card mb-3">
+            <div class="card-header"><h3 class="card-title">Người dùng</h3></div>
+            <div class="table-responsive">
+              <table class="table table-vcenter card-table">
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Tên</th>
+                    <th>Gói</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th>Quản trị</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">Gia phả</h3></div>
+            <div class="table-responsive">
+              <table class="table table-vcenter card-table">
+                <thead>
+                  <tr>
+                    <th>Tên</th>
+                    <th>Chủ sở hữu</th>
+                    <th>Số người</th>
+                    <th>Hiển thị</th>
+                    <th>Ngày tạo</th>
+                  </tr>
+                </thead>
+                <tbody id="families-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

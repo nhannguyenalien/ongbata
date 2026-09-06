@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cây gia phả — Gia Phả</title>
+  </head>
+  <body class="antialiased">
+    <div id="app-shell"></div>
+
+    <div class="page-wrapper">
+      <div class="container-fluid py-2">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div>
+            <h2 class="page-title mb-0" id="family-name">Cây gia phả</h2>
+          </div>
+          <div class="d-flex gap-2">
+            <a id="tomb-map-link" href="#" class="btn btn-outline-secondary">Bản đồ mộ</a>
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#photo-modal">
+              Đổi ảnh đại diện
+            </button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#invite-modal">
+              Mời thành viên
+            </button>
+            <span id="save-status" class="text-secondary small align-self-center"></span>
+            <button id="theme-toggle-btn" type="button" class="btn btn-outline-secondary">🌙 Nền tối</button>
+            <button id="add-member-btn" type="button" class="btn btn-outline-primary">+ Thêm thành viên</button>
+            <button id="save-btn" type="button" class="btn btn-primary">Lưu thay đổi</button>
+          </div>
+        </div>
+        <div id="tree-hint" class="alert alert-info py-2 px-3 mb-2 d-none">
+          💡 Mỗi người trong cây có 2 biểu tượng ở góc thẻ: bấm <strong>✎</strong> để sửa thông tin, bấm <strong>+</strong> để thêm vợ/chồng, con, hoặc cha/mẹ cho người đó.
+        </div>
+        <div id="empty-state" class="card d-none">
+          <div class="card-body text-center py-6">
+            <h3 class="mb-2">Cây gia phả này chưa có ai cả</h3>
+            <p class="text-secondary mb-4">Hãy bắt đầu bằng cách thêm người đầu tiên (thường là ông/bà hoặc người lớn tuổi nhất trong dòng họ).</p>
+            <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#add-first-person-modal">
+              + Thêm người đầu tiên
+            </button>
+          </div>
+        </div>
+        <div class="card">
+          <div id="FamilyChart" class="f3" style="width:100%; height:75vh;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="photo-modal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <form id="photo-form" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Đổi ảnh đại diện</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="photo-error" class="alert alert-danger d-none" role="alert"></div>
+            <div class="mb-3">
+              <label class="form-label">Chọn người</label>
+              <select name="personId" class="form-select" required></select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Ảnh (JPEG/PNG/WEBP/GIF, tối đa 5MB)</label>
+              <input type="file" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Tải lên</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="invite-modal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <form id="invite-form" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Mời thành viên</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="invite-error" class="alert alert-danger d-none" role="alert"></div>
+            <div id="invite-success" class="alert alert-success d-none" role="alert"></div>
+            <div class="mb-3">
+              <label class="form-label">Liên kết với hồ sơ</label>
+              <select name="personId" class="form-select" required></select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email người được mời</label>
+              <input type="email" name="email" class="form-control" placeholder="you@example.com" required />
+            </div>
+            <div class="mb-3 form-check">
+              <input type="checkbox" name="grantModerator" class="form-check-input" id="invite-grant-mod" />
+              <label class="form-check-label" for="invite-grant-mod">Cấp quyền chỉnh sửa gia phả (quản trị viên)</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Gửi lời mời</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="add-first-person-modal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <form id="add-first-person-form" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Thêm người đầu tiên</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="add-first-person-error" class="alert alert-danger d-none" role="alert"></div>
+            <div class="mb-3">
+              <label class="form-label">Họ</label>
+              <input type="text" name="lastName" class="form-control" placeholder="Nguyễn" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Tên</label>
+              <input type="text" name="firstName" class="form-control" placeholder="Văn A" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Giới tính</label>
+              <select name="gender" class="form-select" required>
+                <option value="M">Nam</option>
+                <option value="F">Nữ</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Thêm</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/src/tree.js"></script>
+  </body>
+</html>

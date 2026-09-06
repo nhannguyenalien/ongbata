@@ -1,0 +1,7 @@
+[
+  { "id": 1, "family": 100, "parent": 0, "type": 1, "gender": "1", "firstname": "Văn A", "lastname": "Nguyễn", "birth": "1950", "death": "0" },
+  { "id": 2, "family": 100, "parent": 1, "type": 2, "gender": "2", "firstname": "Thị B", "lastname": "Trần", "birth": "1953", "death": "0" },
+  { "id": 3, "family": 100, "parent": 1, "type": 1, "gender": "1", "firstname": "Văn C", "lastname": "Nguyễn", "birth": "1978", "death": "0" },
+  { "id": 10, "family": 200, "parent": 0, "type": 1, "gender": "2", "firstname": "Thị D", "lastname": "Lê", "birth": "1960", "death": "0" },
+  { "id": 11, "family": 200, "parent": 10, "type": 1, "gender": "1", "firstname": "Văn E", "lastname": "Lê", "birth": "1985", "death": "0" }
+]
