@@ -53,6 +53,39 @@ document.getElementById('tree-fit').addEventListener('click', () => {
   f3Chart?.updateTree({ tree_position: 'fit', transition_time: 0 })
 })
 
+const pdfForm = document.getElementById('tree-pdf-form')
+const pdfModal = document.getElementById('tree-pdf-modal')
+const pdfStatus = document.getElementById('tree-pdf-status')
+pdfModal.addEventListener('show.bs.modal', () => {
+  pdfStatus.hidden = true
+})
+pdfForm.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (!serverSnapshot.length) return
+
+  const button = pdfForm.querySelector('button[type="submit"]')
+  const paper = pdfForm.elements.paper
+  const snapshot = serverSnapshot
+  const familyName = familyNameEl.textContent
+  button.disabled = true
+  paper.disabled = true
+  pdfStatus.hidden = false
+  pdfStatus.textContent = 'Đang tạo PDF…'
+  pdfStatus.classList.remove('text-danger')
+  try {
+    const { downloadTreePdf } = await import('./lib/tree-pdf.js')
+    await downloadTreePdf(snapshot, familyName, paper.value)
+    pdfStatus.textContent = 'Đã tạo PDF.'
+  } catch (error) {
+    console.error('Family tree PDF export failed', error)
+    pdfStatus.textContent = 'Không tạo được PDF. Vui lòng thử lại.'
+    pdfStatus.classList.add('text-danger')
+  } finally {
+    button.disabled = false
+    paper.disabled = false
+  }
+})
+
 function setStatus(text, tone) {
   saveStatus.textContent = text
   saveStatus.classList.remove('text-warning', 'text-success', 'text-danger')

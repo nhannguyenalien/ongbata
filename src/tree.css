@@ -87,7 +87,9 @@
 #FamilyChart.f3 {
   --background-color: #f6f3eb;
   --text-color: #283b34;
-  --tree-dot: #d6d2c5;
+  --tree-pattern: #756b541a;
+  --tree-wash: #f8f4eaf0;
+  --tree-edge-wash: #f8f4eabb;
   --tree-link: #8b9b90;
   --tree-card: #fffefa;
   --tree-border: #e3ded3;
@@ -100,14 +102,19 @@
   width: 100%;
   height: 72vh;
   min-height: 350px;
-  background: radial-gradient(circle, var(--tree-dot) 1px, transparent 1px) 0 0 / 20px 20px var(--background-color);
+  background:
+    radial-gradient(circle, var(--tree-pattern) .7px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, var(--tree-edge-wash), var(--tree-wash) 36% 64%, var(--tree-edge-wash)),
+    url('/tree-dragon-phoenix.webp') center / 100% 100% no-repeat var(--background-color);
   color: var(--text-color);
 }
 
 #FamilyChart.f3.theme-dark {
   --background-color: #192522;
   --text-color: #f1f4ed;
-  --tree-dot: #354641;
+  --tree-pattern: #d5c6a317;
+  --tree-wash: #192522fc;
+  --tree-edge-wash: #192522ef;
   --tree-link: #94aea2;
   --tree-card: #263732;
   --tree-border: #52645b;
@@ -252,4 +259,10 @@
   color: var(--tree-muted);
   font-size: 10px;
   line-height: 1;
+}
+
+@media (max-width: 600px) {
+  #FamilyChart.f3 {
+    background-size: 20px 20px, 100% 100%, 100% auto;
+  }
 }

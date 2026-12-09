@@ -41,14 +41,38 @@
         <div class="card tree-panel">
           <div id="tree-controls" class="tree-workspace-bar d-none">
             <p class="tree-hint">Kéo để di chuyển · Cuộn hoặc chụm để thu phóng</p>
-            <div class="tree-view-actions" role="group" aria-label="Điều khiển khung nhìn">
+            <div class="tree-view-actions" role="group" aria-label="Điều khiển sơ đồ">
               <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ">−</button>
               <button id="tree-zoom-in" type="button" aria-label="Phóng to">+</button>
               <button id="tree-fit" type="button">Vừa khung</button>
+              <button type="button" data-bs-toggle="modal" data-bs-target="#tree-pdf-modal">Tải PDF</button>
             </div>
           </div>
           <div id="FamilyChart" class="f3" aria-label="Sơ đồ gia phả"></div>
         </div>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="tree-pdf-modal" tabindex="-1" aria-labelledby="tree-pdf-title">
+      <div class="modal-dialog modal-dialog-centered">
+        <form id="tree-pdf-form" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="tree-pdf-title">Tải toàn bộ cây gia phả</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <label for="tree-pdf-paper" class="form-label">Khổ giấy</label>
+            <select id="tree-pdf-paper" class="form-select" name="paper">
+              <option value="a4">A4 ngang</option>
+              <option value="a3">A3 ngang</option>
+            </select>
+            <p class="text-secondary mt-3 mb-0">PDF dùng dữ liệu đã lưu. Cây lớn được chia thành nhiều trang có phần mép trùng để ghép. Khi in, chọn đúng khổ giấy và tỷ lệ 100%.</p>
+            <p id="tree-pdf-status" class="small mt-3 mb-0" role="status" hidden></p>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Tải PDF</button>
+          </div>
+        </form>
       </div>
     </div>
 
