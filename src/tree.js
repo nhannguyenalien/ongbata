@@ -15,7 +15,7 @@ const saveStatus = document.getElementById('save-status')
 const saveBtn = document.getElementById('save-btn')
 const addMemberBtn = document.getElementById('add-member-btn')
 const themeToggleBtn = document.getElementById('theme-toggle-btn')
-const treeHint = document.getElementById('tree-hint')
+const treeControls = document.getElementById('tree-controls')
 const emptyState = document.getElementById('empty-state')
 const familyChartEl = document.getElementById('FamilyChart')
 const chartCard = familyChartEl.closest('.card')
@@ -43,6 +43,16 @@ let serverSnapshot = []
 let f3Chart
 let f3EditTree
 
+for (const [id, amount] of [['tree-zoom-in', 1.25], ['tree-zoom-out', 0.8]]) {
+  document.getElementById(id).addEventListener('click', () => {
+    const svg = familyChartEl.querySelector('svg.main_svg')
+    if (svg) f3.handlers.manualZoom({ svg, amount, transition_time: 0 })
+  })
+}
+document.getElementById('tree-fit').addEventListener('click', () => {
+  f3Chart?.updateTree({ tree_position: 'fit', transition_time: 0 })
+})
+
 function setStatus(text, tone) {
   saveStatus.textContent = text
   saveStatus.classList.remove('text-warning', 'text-success', 'text-danger')
@@ -58,50 +68,59 @@ function populatePersonSelect(data) {
   }
 }
 
-// Put a persistent pencil (edit) + plus (add relative) icon on every card, so adding
-// someone doesn't require first discovering that a card is clickable. Loosely based on
-// family-chart's own "custom elements and actions" example, but with every
-// onCardClickDefault() call removed: that method does store.updateMainId() +
-// updateTree(), i.e. it *recenters the whole tree on whatever card you clicked* — the
-// doc example wants that (it's a click-to-navigate demo), but for us it was the actual
-// cause of "cards flash/jump around on every click": open()/closeForm() alone already
-// show/hide the edit form without touching layout, confirmed by reading the library
-// source (cardEditForm() never calls updateTree()) — so recentering here was pure
-// unwanted side effect, not something the edit/add flow needs to function.
+function appendCardAction(container, label, icon, action) {
+  d3.select(container)
+    .append('button')
+    .attr('type', 'button')
+    .attr('aria-label', label)
+    .attr('title', label)
+    .html(icon)
+    .on('click', (event) => {
+      event.stopPropagation()
+      action()
+    })
+}
+
 function setupCardActions(f3Card, f3EditTree) {
   f3Card.setOnCardUpdate(function (d) {
-    if (d.data._new_rel_data) return
-    if (f3EditTree.isRemovingRelative()) return
+    if (d.data._new_rel_data || d.data.to_add || d.data.unknown) return
 
     const card = this.querySelector('.card-inner')
+    const label = card.querySelector('.card-label')
+    const person = d.data.data
+    const name = [person['last name'], person['first name']].filter(Boolean).join(' ')
+    const lifespan = [person.birthday, person.death].filter(Boolean).join(' – ')
+    label.replaceChildren()
+    const nameEl = document.createElement('div')
+    nameEl.className = 'tree-person-name'
+    nameEl.textContent = name || 'Chưa có tên'
+    nameEl.title = nameEl.textContent
+    label.append(nameEl)
+    if (lifespan) {
+      const dates = document.createElement('div')
+      dates.className = 'tree-person-dates'
+      dates.textContent = person.death && !person.birthday ? `Mất ${person.death}` : lifespan
+      dates.title = dates.textContent
+      label.append(dates)
+    }
 
-    d3.select(card)
-      .append('div')
-      .attr('class', 'f3-svg-circle-hover')
-      .attr('style', 'cursor:pointer;width:22px;height:22px;position:absolute;top:0;right:0;')
-      .attr('title', 'Sửa thông tin người này')
-      .html(f3.icons.userEditSvgIcon())
-      .on('click', (e) => {
-        e.stopPropagation()
-        f3EditTree.open(d.data)
-      })
+    if (f3EditTree.isRemovingRelative()) return
 
-    d3.select(card)
-      .append('div')
-      .attr('class', 'f3-svg-circle-hover')
-      .attr('style', 'cursor:pointer;width:22px;height:22px;position:absolute;top:0;right:25px;')
-      .attr('title', 'Thêm vợ/chồng, con, hoặc cha/mẹ cho người này')
-      .html(f3.icons.userPlusSvgIcon())
-      .on('click', (e) => {
-        e.stopPropagation()
-        const activeId = f3EditTree.addRelativeInstance.datum?.id
-        if (f3EditTree.isAddingRelative()) {
-          f3EditTree.addRelativeInstance.onCancel()
-          if (activeId === d.data.id) return // clicking the same card's + again just cancels
-        }
-        f3EditTree.open(d.data)
-        document.querySelector('.f3-add-relative-btn')?.click()
-      })
+    const actions = document.createElement('div')
+    actions.className = 'tree-person-actions'
+    card.append(actions)
+    appendCardAction(actions, 'Sửa thông tin', f3.icons.userEditSvgIcon(), () => {
+      f3EditTree.open(d.data)
+    })
+    appendCardAction(actions, 'Thêm người thân', f3.icons.userPlusSvgIcon(), () => {
+      const activeId = f3EditTree.addRelativeInstance.datum?.id
+      if (f3EditTree.isAddingRelative()) {
+        f3EditTree.addRelativeInstance.onCancel()
+        if (activeId === d.data.id) return
+      }
+      f3EditTree.open(d.data)
+      document.querySelector('.f3-add-relative-btn')?.click()
+    })
   })
 
   f3Card.setOnCardClick((e, d) => {
@@ -173,13 +192,14 @@ async function loadTree() {
 
   emptyState.classList.toggle('d-none', data.length > 0)
   chartCard.classList.toggle('d-none', data.length === 0)
-  treeHint.classList.toggle('d-none', data.length === 0)
+  treeControls.classList.toggle('d-none', data.length === 0)
 
   if (data.length === 0) return
 
   if (!f3Chart) {
     f3Chart = f3.createChart('#FamilyChart', structuredClone(data))
-    const f3Card = f3Chart.setCardHtml().setCardDisplay([['first name', 'last name'], ['birthday']])
+    f3Chart.setCardXSpacing(286).setCardYSpacing(156).setTransitionTime(260)
+    const f3Card = f3Chart.setCardHtml().setCardDim({ w: 234, h: 92 }).setCardDisplay([])
     f3EditTree = f3Chart
       .editTree()
       // 'gender' deliberately left out: the library always renders its own gender
@@ -211,7 +231,7 @@ async function loadTree() {
     })
     setupFormCustomizations(f3EditTree)
     setupCardActions(f3Card, f3EditTree)
-    f3Chart.updateTree({ initial: true })
+    f3Chart.updateTree({ initial: true, transition_time: 0 })
   } else {
     f3Chart.updateData(structuredClone(data))
     f3Chart.updateTree()

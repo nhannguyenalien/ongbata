@@ -1,79 +1,255 @@
-/* Bigger, higher-contrast tree cards for readability (older users, small text was a
-   common complaint). Deliberately kept in a tree.html-only stylesheet, imported after
-   family-chart's own CSS: style.css is shared across every page's entry chunk, so Vite
-   hoists it into a common chunk that loads *before* the tree-only chunk in tree.html —
-   putting these overrides there means family-chart's same-specificity defaults would
-   win the cascade and silently no-op. */
-.f3 div.card-rect {
-  width: 160px;
-  min-height: 84px;
-  padding: 8px;
+.tree-page {
+  padding: clamp(1rem, 2.5vw, 2rem);
 }
 
-.f3 div.card-label {
-  font-size: 15px;
-  line-height: 1.35;
+.tree-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-bottom: 1.25rem;
 }
 
-/* family-chart hardcodes the connector-line stroke to #fff via a JS .attr() call
-   (its own demo always runs on a dark canvas) — a plain class rule here still wins
-   over that, since SVG presentation attributes sit below stylesheet rules in the
-   cascade regardless of order. --background-color/--text-color are the library's own
-   theme variables (form panels, the "add new relative" ghost card, etc. all read
-   them) — overriding the variables rather than just painting the container means
-   the whole canvas re-themes consistently, not just the backdrop. #dark-toggle-btn in
-   tree.js flips .theme-dark for a dark canvas with light lines instead. */
+.tree-title {
+  margin: 0;
+  color: #243c37;
+  font: 600 clamp(1.8rem, 4vw, 2.65rem)/1.15 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+
+.tree-actions,
+.tree-view-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.tree-actions .btn {
+  border-radius: .6rem;
+}
+
+.tree-actions .btn-primary {
+  --tblr-btn-bg: #246252;
+  --tblr-btn-border-color: #246252;
+  --tblr-btn-hover-bg: #194c3e;
+  --tblr-btn-hover-border-color: #194c3e;
+}
+
+.tree-status:empty {
+  display: none;
+}
+
+.tree-panel {
+  border: 1px solid #dfddd2;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 8px 28px #29392e0d;
+}
+
+.tree-workspace-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .55rem .9rem;
+  background: #fffdf8;
+  border-bottom: 1px solid #e6e0d5;
+}
+
+.tree-hint {
+  margin: 0;
+  color: #5c665e;
+  font-size: .8125rem;
+}
+
+.tree-view-actions {
+  gap: .25rem;
+}
+
+.tree-view-actions button {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 .55rem;
+  border: 1px solid #e2ded3;
+  border-radius: .45rem;
+  background: #fff;
+  color: #284139;
+  font-weight: 600;
+}
+
+.tree-view-actions button:hover {
+  background: #e7f0ea;
+}
+
 #FamilyChart.f3 {
-  --background-color: #fff;
-  --text-color: #1a1a1a;
-  --fc-line-color: #333;
-  background-color: var(--background-color);
+  --background-color: #f6f3eb;
+  --text-color: #283b34;
+  --tree-dot: #d6d2c5;
+  --tree-link: #8b9b90;
+  --tree-card: #fffefa;
+  --tree-border: #e3ded3;
+  --tree-muted: #5f6e65;
+  --tree-focus: #39715a;
+  --tree-shadow: #26392c24;
+  --male-color: #3f766e;
+  --female-color: #a05868;
+  --genderless-color: #726448;
+  width: 100%;
+  height: 72vh;
+  min-height: 350px;
+  background: radial-gradient(circle, var(--tree-dot) 1px, transparent 1px) 0 0 / 20px 20px var(--background-color);
   color: var(--text-color);
-  border-radius: 6px;
-}
-
-#FamilyChart.f3 .link {
-  stroke: var(--fc-line-color);
 }
 
 #FamilyChart.f3.theme-dark {
-  --background-color: rgb(33, 33, 33);
-  --text-color: #fff;
-  --fc-line-color: #e8e8e8;
+  --background-color: #192522;
+  --text-color: #f1f4ed;
+  --tree-dot: #354641;
+  --tree-link: #94aea2;
+  --tree-card: #263732;
+  --tree-border: #52645b;
+  --tree-muted: #becfc5;
+  --tree-focus: #92c6a9;
+  --tree-shadow: #090e0ccc;
+  --male-color: #96c9bc;
+  --female-color: #e1a7b3;
+  --genderless-color: #d5c39d;
 }
 
-/* Regular person cards keep fixed pastel backgrounds (--female-color/--male-color)
-   in both themes, so their label text stays pinned to dark rather than following
-   --text-color — white would be lower-contrast than dark on those pastels either way.
-   The "add relative" ghost card is deliberately left alone: it uses
-   var(--background-color) as its own background, so it needs --text-color to keep
-   tracking the theme to stay legible. */
-#FamilyChart.f3 div.card-female .card-label,
-#FamilyChart.f3 div.card-male .card-label,
-#FamilyChart.f3 div.card-genderless .card-label {
-  color: #1a1a1a;
+#FamilyChart .link {
+  stroke: var(--tree-link);
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* Persistent edit/add-relative icons injected on every card (see setupCardActions in
-   tree.js) — a background circle so they read as buttons regardless of the card's own
-   gender-based text color, which the bare currentColor-filled icon alone doesn't give. */
-.f3 .f3-svg-circle-hover {
-  background: rgba(255, 255, 255, 0.9);
+#FamilyChart .card-male { --tree-accent: var(--male-color); }
+#FamilyChart .card-female { --tree-accent: var(--female-color); }
+#FamilyChart .card-genderless { --tree-accent: var(--genderless-color); }
+
+#FamilyChart .cards_view .card {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+#FamilyChart .card-image-rect {
+  position: relative;
+  gap: 10px;
+  padding: 10px;
+  background: var(--tree-card);
+  border: 1px solid var(--tree-border);
+  border-inline-start: 4px solid var(--tree-accent);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px var(--tree-shadow);
+  color: var(--text-color);
+}
+
+#FamilyChart .card:hover > .card-inner {
+  transform: none;
+  box-shadow: 0 5px 15px var(--tree-shadow);
+}
+
+#FamilyChart .card-main .card-inner {
+  outline: 2px solid var(--tree-focus);
+  outline-offset: 2px;
+}
+
+#FamilyChart .card-image-rect > img,
+#FamilyChart .card-image-rect > .person-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  margin: 0;
+  padding: 0;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  transition: background-color 0.15s ease-in-out;
-  z-index: 2;
 }
 
-.f3 .f3-svg-circle-hover:hover {
-  background: #fff;
+#FamilyChart .person-icon svg {
+  padding: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tree-accent) 15%, var(--tree-card));
+  color: var(--tree-accent);
 }
 
-.f3 .f3-svg-circle-hover svg {
-  width: 14px;
-  height: 14px;
-  color: #333;
+#FamilyChart .card-image-rect .card-label {
+  min-width: 0;
+  flex: 1;
+  height: auto;
+  line-height: 1.2;
+}
+
+.tree-person-name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.tree-person-dates {
+  margin-top: 4px;
+  color: var(--tree-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-person-actions {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 4px;
+}
+
+.tree-person-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--tree-border);
+  border-radius: 8px;
+  background: var(--tree-card);
+  color: var(--tree-accent);
+}
+
+.tree-person-actions button:hover {
+  background: color-mix(in srgb, var(--tree-accent) 14%, var(--tree-card));
+}
+
+.tree-person-actions button:focus-visible,
+.tree-view-actions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+#FamilyChart .tree-person-actions svg {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+
+#FamilyChart .card-new-rel .card-inner,
+#FamilyChart .card-to-add .card-inner,
+#FamilyChart .card-unknown .card-inner {
+  background: var(--background-color);
+  color: var(--tree-accent);
+  border: 2px dashed currentColor;
+}
+
+#FamilyChart .f3-card-duplicate-tag {
+  top: auto;
+  right: auto;
+  bottom: 3px;
+  left: 7px;
+  background: var(--tree-card);
+  color: var(--tree-muted);
+  font-size: 10px;
+  line-height: 1;
 }

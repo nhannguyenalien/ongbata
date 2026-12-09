@@ -10,12 +10,12 @@
     <div id="app-shell"></div>
 
     <div class="page-wrapper">
-      <div class="container-fluid py-2">
-        <div class="d-flex align-items-center justify-content-between mb-2">
+      <div class="container-fluid tree-page">
+        <div class="tree-heading">
           <div>
-            <h2 class="page-title mb-0" id="family-name">Cây gia phả</h2>
+            <h1 class="tree-title" id="family-name">Cây gia phả</h1>
           </div>
-          <div class="d-flex gap-2">
+          <div class="tree-actions">
             <a id="tomb-map-link" href="#" class="btn btn-outline-secondary">Bản đồ mộ</a>
             <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#photo-modal">
               Đổi ảnh đại diện
@@ -23,14 +23,11 @@
             <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#invite-modal">
               Mời thành viên
             </button>
-            <span id="save-status" class="text-secondary small align-self-center"></span>
+            <span id="save-status" class="tree-status text-secondary small" role="status"></span>
             <button id="theme-toggle-btn" type="button" class="btn btn-outline-secondary">🌙 Nền tối</button>
             <button id="add-member-btn" type="button" class="btn btn-outline-primary">+ Thêm thành viên</button>
             <button id="save-btn" type="button" class="btn btn-primary">Lưu thay đổi</button>
           </div>
-        </div>
-        <div id="tree-hint" class="alert alert-info py-2 px-3 mb-2 d-none">
-          💡 Mỗi người trong cây có 2 biểu tượng ở góc thẻ: bấm <strong>✎</strong> để sửa thông tin, bấm <strong>+</strong> để thêm vợ/chồng, con, hoặc cha/mẹ cho người đó.
         </div>
         <div id="empty-state" class="card d-none">
           <div class="card-body text-center py-6">
@@ -41,8 +38,16 @@
             </button>
           </div>
         </div>
-        <div class="card">
-          <div id="FamilyChart" class="f3" style="width:100%; height:75vh;"></div>
+        <div class="card tree-panel">
+          <div id="tree-controls" class="tree-workspace-bar d-none">
+            <p class="tree-hint">Kéo để di chuyển · Cuộn hoặc chụm để thu phóng</p>
+            <div class="tree-view-actions" role="group" aria-label="Điều khiển khung nhìn">
+              <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ">−</button>
+              <button id="tree-zoom-in" type="button" aria-label="Phóng to">+</button>
+              <button id="tree-fit" type="button">Vừa khung</button>
+            </div>
+          </div>
+          <div id="FamilyChart" class="f3" aria-label="Sơ đồ gia phả"></div>
         </div>
       </div>
     </div>
