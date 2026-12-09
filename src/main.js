@@ -35,6 +35,7 @@ async function handleGoogleCredential(idToken) {
   errorBox.classList.add('d-none')
   try {
     await apiFetch('/api/auth/google', { method: 'POST', body: JSON.stringify({ idToken }) })
+    await apiFetch('/api/auth/me', { cache: 'no-store' })
     window.location.href = getSafeNext('/trees.html')
   } catch (err) {
     errorBox.textContent = err instanceof ApiError ? err.message : 'Đăng nhập Google thất bại.'

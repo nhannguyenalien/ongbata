@@ -21,7 +21,7 @@ export async function onRequestPost(context) {
     return errorResponse('Nội dung webhook không hợp lệ.', 400)
   }
 
-  const sql = getDb(env)
+  const sql = getDb(context)
   const obj = event.data?.object
 
   try {

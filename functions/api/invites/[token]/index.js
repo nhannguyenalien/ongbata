@@ -3,7 +3,7 @@ import { withErrorHandling, json } from '../../../../lib/http.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
   const token = context.params.token
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`
     select i.status, i.invited_email, i.expires_at, f.name as family_name, p.first_name, p.last_name

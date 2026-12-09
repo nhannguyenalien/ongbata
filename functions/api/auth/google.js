@@ -12,7 +12,7 @@ export const onRequestPost = withErrorHandling(async (context) => {
   const payload = await verifyGoogleIdToken(body.idToken, clientId)
   if (!payload) throw new HttpError('Token Google không hợp lệ.', 401)
 
-  const sql = getDb(context.env)
+  const sql = getDb(context)
   const email = payload.email.toLowerCase()
 
   let userRows = await sql`select id, email, display_name, token_version from users where google_sub = ${payload.sub}`

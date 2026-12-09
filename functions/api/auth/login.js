@@ -3,9 +3,10 @@ import { verifyPassword, signSession, serializeSessionCookie } from '../../../li
 import { LoginSchema } from '../../../lib/validation.js'
 import { withErrorHandling, readJson, json, HttpError } from '../../../lib/http.js'
 
-export const onRequestPost = withErrorHandling(async ({ request, env }) => {
+export const onRequestPost = withErrorHandling(async (context) => {
+  const { request, env } = context
   const body = LoginSchema.parse(await readJson(request))
-  const sql = getDb(env)
+  const sql = getDb(context)
 
   const rows = await sql`
     select id, email, display_name, password_hash, token_version

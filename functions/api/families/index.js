@@ -6,7 +6,7 @@ import { assertFamilyQuota } from '../../../lib/quota.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
   const user = requireUser(context)
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`
     select f.id, f.name, f.slug, f.visibility, fm.role
@@ -21,7 +21,7 @@ export const onRequestGet = withErrorHandling(async (context) => {
 export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const body = FamilyCreateSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   await assertFamilyQuota(sql, user.id)
 

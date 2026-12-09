@@ -3,7 +3,7 @@ import { withErrorHandling, json, requireUser } from '../../../../lib/http.js'
 
 export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   await sql`update notifications set is_read = true where id = ${context.params.id} and user_id = ${user.id}`
 

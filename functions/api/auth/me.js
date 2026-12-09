@@ -10,7 +10,7 @@ export const onRequestGet = withErrorHandling(async (context) => {
 export const onRequestPatch = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const body = UpdateProfileSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`
     update users set display_name = ${body.displayName}

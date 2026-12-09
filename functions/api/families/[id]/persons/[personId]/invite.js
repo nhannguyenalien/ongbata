@@ -11,7 +11,7 @@ export const onRequestPost = withErrorHandling(async (context) => {
   const familyId = context.params.id
   const personId = context.params.personId
   const body = InviteCreateSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   await requireFamilyRole(sql, familyId, user.id)
 

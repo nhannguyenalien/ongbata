@@ -3,9 +3,10 @@ import { hashPassword, signSession, serializeSessionCookie } from '../../../lib/
 import { RegisterSchema } from '../../../lib/validation.js'
 import { withErrorHandling, readJson, json, HttpError } from '../../../lib/http.js'
 
-export const onRequestPost = withErrorHandling(async ({ request, env }) => {
+export const onRequestPost = withErrorHandling(async (context) => {
+  const { request, env } = context
   const body = RegisterSchema.parse(await readJson(request))
-  const sql = getDb(env)
+  const sql = getDb(context)
 
   const existing = await sql`select id from users where email = ${body.email}`
   if (existing.length > 0) throw new HttpError('Email đã được sử dụng.', 409)

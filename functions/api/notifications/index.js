@@ -3,7 +3,7 @@ import { withErrorHandling, json, requireUser } from '../../../lib/http.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
   const user = requireUser(context)
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`
     select id, type, message, family_id, person_id, is_read, created_at

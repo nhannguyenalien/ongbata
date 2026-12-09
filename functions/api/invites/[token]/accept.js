@@ -4,7 +4,7 @@ import { withErrorHandling, json, requireUser, HttpError } from '../../../../lib
 export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const token = context.params.token
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`
     select i.id, i.family_id, i.person_id, i.invited_email, i.grant_role, i.status, i.expires_at, i.created_by, f.name as family_name

@@ -7,7 +7,7 @@ export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const personId = context.params.id
   const body = SpouseSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`
     select p1.family_id as family_a, p2.family_id as family_b

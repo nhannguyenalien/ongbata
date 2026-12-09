@@ -6,7 +6,7 @@ export const onRequestDelete = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const personId = context.params.id
   const spouseId = context.params.spouseId
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`select family_id from persons where id = ${personId}`
   if (rows.length === 0) throw new HttpError('Không tìm thấy người này.', 404)

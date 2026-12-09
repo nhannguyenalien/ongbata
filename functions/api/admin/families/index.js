@@ -3,7 +3,7 @@ import { withErrorHandling, json, requireAdmin } from '../../../../lib/http.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
   requireAdmin(context)
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const params = new URL(context.request.url).searchParams
   const limit = Math.min(Number(params.get('limit')) || 50, 200)

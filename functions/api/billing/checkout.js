@@ -6,7 +6,7 @@ import { withErrorHandling, readJson, json, requireUser, HttpError } from '../..
 export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const body = CheckoutSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const planRows = await sql`select id, name from plans where id = ${body.planId}`
   if (planRows.length === 0) throw new HttpError('Không tìm thấy gói cước.', 404)

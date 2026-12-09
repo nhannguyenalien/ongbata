@@ -3,7 +3,7 @@ import { withErrorHandling, json, requireAdmin } from '../../../lib/http.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
   requireAdmin(context)
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const [users, families, persons, planBreakdown] = await Promise.all([
     sql`select count(*)::int as count from users`,

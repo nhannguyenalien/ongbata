@@ -7,7 +7,7 @@ export const onRequestPatch = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const familyId = context.params.id
   const body = FamilyPatchSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   await requireFamilyRole(sql, familyId, user.id, ['owner'])
 

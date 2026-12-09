@@ -23,7 +23,7 @@ async function loadPersonWithFamily(sql, personId) {
 
 export const onRequestGet = withErrorHandling(async (context) => {
   const personId = context.params.id
-  const sql = getDb(context.env)
+  const sql = getDb(context)
   const viewPassword = new URL(context.request.url).searchParams.get('vp')
 
   const { family } = await loadPersonWithFamily(sql, personId)
@@ -44,7 +44,7 @@ export const onRequestGet = withErrorHandling(async (context) => {
 export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const personId = context.params.id
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const { familyId } = await loadPersonWithFamily(sql, personId)
   await requireFamilyRole(sql, familyId, user.id)
@@ -73,7 +73,7 @@ export const onRequestPost = withErrorHandling(async (context) => {
 export const onRequestDelete = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const personId = context.params.id
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const { familyId } = await loadPersonWithFamily(sql, personId)
   await requireFamilyRole(sql, familyId, user.id)

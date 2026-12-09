@@ -1,10 +1,18 @@
-import { getDb } from '../../lib/db.js'
+import { closeRequestDb, getDb } from '../../lib/db.js'
 import { verifySession, parseCookies, SESSION_COOKIE } from '../../lib/auth.js'
-import { errorResponse } from '../../lib/http.js'
+import { errorResponse, withErrorHandling } from '../../lib/http.js'
 
 const MUTATING_METHODS = new Set(['POST', 'PATCH', 'DELETE', 'PUT'])
 
-export async function onRequest(context) {
+export const onRequest = withErrorHandling(async (context) => {
+  try {
+    return await authenticate(context)
+  } finally {
+    await closeRequestDb(context)
+  }
+})
+
+async function authenticate(context) {
   const { request, env, next } = context
   context.data.user = null
 
@@ -21,7 +29,7 @@ export async function onRequest(context) {
   const session = await verifySession(cookies[SESSION_COOKIE], env.SESSION_SECRET)
 
   if (session?.userId) {
-    const sql = getDb(env)
+    const sql = getDb(context)
     const rows = await sql`
       select id, email, display_name, token_version, plan_id, subscription_status, is_admin
       from users

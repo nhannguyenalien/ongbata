@@ -4,7 +4,7 @@ import { withErrorHandling, json } from '../../../../lib/http.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
   const familyId = context.params.id
-  const sql = getDb(context.env)
+  const sql = getDb(context)
   const viewPassword = new URL(context.request.url).searchParams.get('vp')
 
   const familyRows = await sql`select id, name, visibility, view_password_hash from families where id = ${familyId}`

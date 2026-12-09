@@ -4,7 +4,7 @@ import { withErrorHandling, json, requireUser, HttpError } from '../../../lib/ht
 
 export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`select stripe_customer_id from users where id = ${user.id}`
   const customerId = rows[0]?.stripe_customer_id

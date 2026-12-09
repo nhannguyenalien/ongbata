@@ -2,7 +2,7 @@ import { getDb } from '../../lib/db.js'
 import { withErrorHandling, json } from '../../lib/http.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
-  const sql = getDb(context.env)
+  const sql = getDb(context)
   const rows = await sql`select id, name, price_cents, currency, max_families, max_persons_per_family from plans order by price_cents`
 
   return json({

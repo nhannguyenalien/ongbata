@@ -6,7 +6,7 @@ export const onRequestPatch = withErrorHandling(async (context) => {
   const admin = requireAdmin(context)
   const targetId = context.params.id
   const body = AdminUserPatchSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   if (body.planId) {
     const planRows = await sql`select id from plans where id = ${body.planId}`

@@ -13,7 +13,7 @@ export const onRequestPatch = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const personId = context.params.id
   const body = PersonPatchSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const familyId = await loadPersonFamily(sql, personId)
   await requireFamilyRole(sql, familyId, user.id)
@@ -51,7 +51,7 @@ export const onRequestPatch = withErrorHandling(async (context) => {
 export const onRequestDelete = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const personId = context.params.id
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const familyId = await loadPersonFamily(sql, personId)
   await requireFamilyRole(sql, familyId, user.id)

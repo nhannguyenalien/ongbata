@@ -6,7 +6,7 @@ import { withErrorHandling, readJson, json, requireUser, HttpError } from '../..
 export const onRequestPost = withErrorHandling(async (context) => {
   const user = requireUser(context)
   const body = ChangePasswordSchema.parse(await readJson(context.request))
-  const sql = getDb(context.env)
+  const sql = getDb(context)
 
   const rows = await sql`select password_hash from users where id = ${user.id}`
   const ok = await verifyPassword(body.currentPassword, rows[0].password_hash)
