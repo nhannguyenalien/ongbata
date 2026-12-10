@@ -1,0 +1,109 @@
+.grave-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.grave-workspace {
+  display: grid;
+  grid-template-columns: minmax(210px, 280px) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.grave-workspace[hidden],
+.grave-workspace [hidden] {
+  display: none !important;
+}
+
+.grave-sidebar {
+  min-width: 0;
+  border-right: 1px solid var(--tblr-border-color);
+}
+
+.grave-search,
+.grave-toolbar,
+.grave-selection {
+  padding: 12px 16px;
+}
+
+.grave-list {
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+  max-height: min(62vh, 640px);
+  overflow-y: auto;
+}
+
+.grave-result {
+  width: 100%;
+  display: block;
+  padding: 10px 12px;
+  text-align: left;
+  color: inherit;
+  font-weight: 650;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.grave-result:hover,
+.grave-result[aria-pressed="true"] {
+  background: var(--tblr-primary-lt);
+  color: var(--tblr-primary);
+  border-color: currentColor;
+}
+
+.grave-result small {
+  display: block;
+  color: var(--tblr-secondary);
+  font-weight: 400;
+}
+
+.grave-toolbar,
+.grave-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.grave-selection {
+  justify-content: space-between;
+}
+
+#map {
+  z-index: 0;
+  height: clamp(300px, 62vh, 740px);
+}
+
+.grave-map-panel .leaflet-tooltip {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.grave-pin,
+.grave-user-pin {
+  background: #8b542c;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px #17253980;
+  border-radius: 50%;
+}
+
+.grave-user-pin {
+  background: #1459b8;
+}
+
+@media (max-width: 700px) {
+  .grave-workspace { grid-template-columns: 1fr; }
+  .grave-sidebar { border-right: 0; border-bottom: 1px solid var(--tblr-border-color); }
+  .grave-list { max-height: 136px; }
+  #map { height: clamp(275px, 51vh, 620px); }
+  .grave-toolbar, .grave-selection { padding-inline: 10px; }
+}

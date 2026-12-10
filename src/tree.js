@@ -7,9 +7,12 @@ import * as f3 from 'family-chart'
 import { Modal } from '@tabler/core/dist/js/tabler.esm.js'
 import { mountAppShell } from './lib/shell.js'
 import { apiFetch, ApiError } from './lib/api.js'
-import { computeOperations } from './lib/tree-diff.js'
+import { computeOperations, parseGraveCoordinates } from './lib/tree-diff.js'
 
-const familyId = new URL(window.location.href).searchParams.get('family')
+const params = new URL(window.location.href).searchParams
+const familyId = params.get('family')
+const accessParams = new URLSearchParams()
+if (params.has('vp')) accessParams.set('vp', params.get('vp'))
 const familyNameEl = document.getElementById('family-name')
 const saveStatus = document.getElementById('save-status')
 const saveBtn = document.getElementById('save-btn')
@@ -20,7 +23,7 @@ const emptyState = document.getElementById('empty-state')
 const familyChartEl = document.getElementById('FamilyChart')
 const chartCard = familyChartEl.closest('.card')
 const tombMapLink = document.getElementById('tomb-map-link')
-tombMapLink.href = `/tomb-map.html?family=${familyId}`
+tombMapLink.href = `/tomb-map.html?${new URLSearchParams({ family: familyId, ...Object.fromEntries(accessParams) })}`
 
 const THEME_KEY = 'tree-theme'
 function applyTheme(theme) {
@@ -146,13 +149,7 @@ function setupCardActions(f3Card, f3EditTree) {
       f3EditTree.open(d.data)
     })
     appendCardAction(actions, 'Thêm người thân', f3.icons.userPlusSvgIcon(), () => {
-      const activeId = f3EditTree.addRelativeInstance.datum?.id
-      if (f3EditTree.isAddingRelative()) {
-        f3EditTree.addRelativeInstance.onCancel()
-        if (activeId === d.data.id) return
-      }
-      f3EditTree.open(d.data)
-      document.querySelector('.f3-add-relative-btn')?.click()
+      openRelativeDialog(d.data.id, actions.lastElementChild)
     })
   })
 
@@ -169,6 +166,118 @@ function setupCardActions(f3Card, f3EditTree) {
     }
   })
 }
+
+const relativeForm = document.getElementById('relative-form')
+const relativeModal = Modal.getOrCreateInstance(document.getElementById('relative-modal'))
+const relativeDetails = document.getElementById('relative-details')
+const relativeSubmit = relativeForm.querySelector('button[type="submit"]')
+const relativeGender = document.getElementById('relative-gender')
+const otherParentField = document.getElementById('relative-other-parent')
+const parentGenders = { father: 'M', mother: 'F' }
+let relativeAnchorId
+let relativeTrigger
+
+function personName(person) {
+  return [person.data['last name'], person.data['first name']].filter(Boolean).join(' ') || 'Chưa có tên'
+}
+
+function openRelativeDialog(id, trigger) {
+  const editor = f3EditTree
+  editor.addRelativeInstance.onCancel?.()
+  editor.removeRelativeInstance.onCancel?.()
+  const data = editor.exportData()
+  const person = data.find((member) => member.id === id)
+  if (!person) return
+
+  relativeAnchorId = id
+  relativeTrigger = trigger
+  relativeForm.reset()
+  relativeForm.elements.firstName.setCustomValidity('')
+  relativeDetails.hidden = true
+  relativeSubmit.disabled = true
+  document.getElementById('relative-person').textContent = personName(person)
+  const parentIds = person.rels.parents || []
+  for (const [role, gender] of Object.entries(parentGenders)) {
+    const input = relativeForm.querySelector(`[value="${role}"]`)
+    input.disabled = parentIds.length >= 2 || data.some((member) => (
+      parentIds.includes(member.id) && member.data.gender === gender
+    ))
+    input.title = input.disabled ? 'Đã có thông tin trong cây' : ''
+  }
+
+  const partners = data.filter((member) => (
+    person.rels.spouses?.includes(member.id) && member.data.gender !== person.data.gender
+  ))
+  relativeForm.elements.otherParent.replaceChildren(
+    new Option('Để trống', ''),
+    ...partners.map((partner) => new Option(personName(partner), partner.id)),
+  )
+  relativeModal.show()
+}
+
+relativeForm.elements.firstName.addEventListener('input', () => {
+  relativeForm.elements.firstName.setCustomValidity('')
+})
+relativeForm.addEventListener('change', (event) => {
+  if (event.target.name !== 'relation') return
+  const role = event.target.value
+  relativeDetails.hidden = false
+  relativeSubmit.disabled = false
+  relativeGender.hidden = Boolean(parentGenders[role])
+  relativeForm.elements.gender.disabled = relativeGender.hidden
+  otherParentField.hidden = role !== 'child'
+})
+relativeForm.addEventListener('submit', (event) => {
+  event.preventDefault()
+  const fields = relativeForm.elements
+  const role = fields.relation.value
+  const firstName = fields.firstName.value.trim()
+  if (!firstName) {
+    fields.firstName.setCustomValidity('Vui lòng nhập tên.')
+    fields.firstName.reportValidity()
+    return
+  }
+
+  const data = f3EditTree.exportData()
+  const anchor = data.find((member) => member.id === relativeAnchorId)
+  const person = {
+    id: crypto.randomUUID(),
+    data: {
+      'first name': firstName,
+      'last name': fields.lastName.value.trim(),
+      birthday: fields.birthday.value.trim(),
+      gender: parentGenders[role] || fields.gender.value,
+    },
+    rels: { parents: [], children: [], spouses: [] },
+  }
+  if (role === 'child') {
+    person.rels.parents.push(anchor.id)
+    anchor.rels.children = [...(anchor.rels.children || []), person.id]
+    const otherParent = data.find((member) => member.id === fields.otherParent.value)
+    if (otherParent) {
+      person.rels.parents.push(otherParent.id)
+      otherParent.rels.children = [...(otherParent.rels.children || []), person.id]
+    }
+  } else if (role === 'spouse') {
+    person.rels.spouses.push(anchor.id)
+    anchor.rels.spouses = [...(anchor.rels.spouses || []), person.id]
+  } else {
+    person.rels.children.push(anchor.id)
+    anchor.rels.parents = [...(anchor.rels.parents || []), person.id]
+  }
+
+  f3EditTree.closeForm()
+  f3Chart.updateData([...data, person]).updateMainId(anchor.id).updateTree({ tree_position: 'fit' })
+  f3EditTree.updateHistory()
+  setStatus('Đã thêm vào cây. Bấm Lưu thay đổi để lưu.', 'text-warning')
+  relativeModal.hide()
+})
+relativeForm.closest('.modal').addEventListener('shown.bs.modal', () => {
+  relativeForm.querySelector('[name="relation"]:enabled').focus()
+})
+relativeForm.closest('.modal').addEventListener('hidden.bs.modal', () => {
+  ;(relativeTrigger?.isConnected ? relativeTrigger : addMemberBtn).focus()
+})
 
 const GENDER_LABEL_VI = { M: 'Nam', F: 'Nữ' }
 
@@ -202,9 +311,32 @@ function setupFormCustomizations(f3EditTree) {
       if (textNode) textNode.textContent = ` ${vi}`
     })
 
+    const coordinates = cont.querySelector('input[name="graveCoordinates"]')
+    if (coordinates) {
+      coordinates.placeholder = 'Ví dụ 10.7769, 106.7009'
+      const hint = document.createElement('small')
+      hint.className = 'form-hint'
+      hint.id = 'grave-coordinates-hint'
+      hint.textContent = 'Nhập vĩ độ, kinh độ. Bản đồ hiển thị mộ của người đã mất.'
+      coordinates.setAttribute('aria-describedby', hint.id)
+      coordinates.after(hint)
+      coordinates.addEventListener('input', () => coordinates.setCustomValidity(
+        parseGraveCoordinates(coordinates.value) ? '' : 'Nhập vĩ độ, kinh độ bằng số, cách nhau bằng dấu phẩy.',
+      ))
+    }
+
     if (form_creator.new_rel) return // person doesn't exist yet — nothing to attach a photo to
     const formButtons = cont.querySelector('.f3-form-buttons')
     if (!formButtons) return
+    const oldAdd = cont.querySelector('.f3-add-relative-btn')
+    if (oldAdd) {
+      const add = document.createElement('button')
+      add.type = 'button'
+      add.className = 'btn btn-outline-primary btn-sm'
+      add.textContent = '+ Thêm người thân'
+      add.addEventListener('click', () => openRelativeDialog(form_creator.datum_id, add))
+      oldAdd.replaceWith(add)
+    }
     const photoBtn = document.createElement('button')
     photoBtn.type = 'button'
     photoBtn.className = 'btn btn-outline-secondary btn-sm w-100 mb-2'
@@ -218,7 +350,7 @@ function setupFormCustomizations(f3EditTree) {
 }
 
 async function loadTree() {
-  const { family, data } = await apiFetch(`/api/families/${familyId}/tree`)
+  const { family, data } = await apiFetch(`/api/families/${familyId}/tree?${accessParams}`)
   familyNameEl.textContent = family.name
   serverSnapshot = data
   populatePersonSelect(data)
@@ -246,6 +378,7 @@ async function loadTree() {
         { id: 'death', type: 'text', label: 'Ngày mất (để trống nếu còn sống)' },
         { id: 'birthplace', type: 'text', label: 'Nơi sinh' },
         { id: 'deathplace', type: 'text', label: 'Nơi mất' },
+        { id: 'graveCoordinates', type: 'text', label: 'Tọa độ mộ' },
         { id: 'profession', type: 'textarea', label: 'Nghề nghiệp' },
         { id: 'bio', type: 'textarea', label: 'Tiểu sử' },
       ])
@@ -296,7 +429,7 @@ addMemberBtn.addEventListener('click', () => {
     Modal.getOrCreateInstance(document.getElementById('add-first-person-modal')).show()
     return
   }
-  f3EditTree.addRelative()
+  openRelativeDialog(f3Chart.getMainDatum().id, addMemberBtn)
 })
 
 const addFirstPersonForm = document.getElementById('add-first-person-form')

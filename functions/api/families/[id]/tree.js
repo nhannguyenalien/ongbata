@@ -40,11 +40,12 @@ function applyOperation(tx, op, familyId, personIdsInFamily) {
           id, family_id, first_name, last_name, gender,
           birth_date, birth_date_text, death_date, death_date_text, is_alive,
           birthplace, deathplace, profession, bio, photo_url,
-          father_id, mother_id
+          latitude, longitude, father_id, mother_id
         ) values (
           ${op.id}, ${familyId}, ${op.firstName}, ${op.lastName ?? ''}, ${op.gender},
           ${op.birthDate ?? null}, ${op.birthDateText ?? null}, ${op.deathDate ?? null}, ${op.deathDateText ?? null}, ${op.isAlive ?? true},
           ${op.birthplace ?? null}, ${op.deathplace ?? null}, ${op.profession ?? null}, ${op.bio ?? null}, ${op.photoUrl ?? null},
+          ${op.latitude ?? null}, ${op.longitude ?? null},
           ${op.fatherId && inFamily(op.fatherId) ? op.fatherId : null}, ${op.motherId && inFamily(op.motherId) ? op.motherId : null}
         )
       `
@@ -66,6 +67,8 @@ function applyOperation(tx, op, familyId, personIdsInFamily) {
           profession = case when ${'profession' in op} then ${op.profession ?? null} else profession end,
           bio = case when ${'bio' in op} then ${op.bio ?? null} else bio end,
           photo_url = case when ${'photoUrl' in op} then ${op.photoUrl ?? null} else photo_url end,
+          latitude = case when ${'latitude' in op} then ${op.latitude ?? null} else latitude end,
+          longitude = case when ${'longitude' in op} then ${op.longitude ?? null} else longitude end,
           updated_at = now()
         where id = ${op.id} and family_id = ${familyId}
       `

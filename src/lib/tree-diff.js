@@ -1,3 +1,12 @@
+export function parseGraveCoordinates(value = '') {
+  if (!value.trim()) return { latitude: null, longitude: null }
+  const parts = value.split(',').map((part) => part.trim())
+  if (parts.length !== 2 || parts.some((part) => !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(part))) return null
+  const [latitude, longitude] = parts.map(Number)
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null
+  return { latitude, longitude }
+}
+
 function personToFields(datum) {
   const death = datum.data.death || ''
   return {
@@ -12,6 +21,7 @@ function personToFields(datum) {
     deathplace: datum.data.deathplace || null,
     profession: datum.data.profession || null,
     bio: datum.data.bio || null,
+    ...parseGraveCoordinates(datum.data.graveCoordinates),
   }
 }
 

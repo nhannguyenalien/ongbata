@@ -266,3 +266,56 @@
     background-size: 20px 20px, 100% 100%, 100% auto;
   }
 }
+
+.relative-form {
+  border: 0;
+  border-top: 4px solid #9b6833;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.relative-form [hidden] {
+  display: none !important;
+}
+
+.relative-choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.relative-choices label {
+  cursor: pointer;
+  position: relative;
+}
+
+.relative-choices input {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  accent-color: #8c572d;
+}
+
+.relative-choices span {
+  display: block;
+  padding: 13px 10px 13px 38px;
+  font-weight: 600;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: 10px;
+}
+
+.relative-choices input:checked + span {
+  background: color-mix(in srgb, #b17840 13%, transparent);
+  border-color: #9b6833;
+}
+
+.relative-choices input:focus-visible + span {
+  outline: 2px solid #9b6833;
+  outline-offset: 2px;
+}
+
+.relative-choices input:disabled + span {
+  opacity: .55;
+  cursor: default;
+}

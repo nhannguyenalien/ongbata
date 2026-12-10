@@ -53,6 +53,49 @@
       </div>
     </div>
 
+    <div class="modal modal-blur fade" id="relative-modal" tabindex="-1" aria-labelledby="relative-title">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content relative-form" id="relative-form">
+          <div class="modal-header align-items-start">
+            <div>
+              <h2 class="modal-title" id="relative-title">Thêm người thân</h2>
+              <p class="mb-0 mt-1 text-secondary">Thêm vào nhánh của <strong id="relative-person"></strong></p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <fieldset class="mb-3">
+              <legend class="form-label">Mối quan hệ</legend>
+              <div class="relative-choices">
+                <label><input type="radio" name="relation" value="father" required><span>Cha</span></label>
+                <label><input type="radio" name="relation" value="mother" required><span>Mẹ</span></label>
+                <label><input type="radio" name="relation" value="child" required><span>Con</span></label>
+                <label><input type="radio" name="relation" value="spouse" required><span>Vợ / Chồng</span></label>
+              </div>
+            </fieldset>
+            <div id="relative-details" hidden>
+              <div class="row g-3 mb-3">
+                <label class="col-sm-6"><span class="form-label">Họ và tên đệm</span><input class="form-control" name="lastName" maxlength="200" autocomplete="off"></label>
+                <label class="col-sm-6"><span class="form-label">Tên</span><input class="form-control" name="firstName" maxlength="200" required autocomplete="off"></label>
+                <label class="col-sm-6" id="relative-gender"><span class="form-label">Giới tính</span>
+                  <select class="form-select" name="gender" required><option value="">Chọn</option><option value="M">Nam</option><option value="F">Nữ</option></select>
+                </label>
+                <label class="col-sm-6"><span class="form-label">Ngày sinh <span class="text-secondary fw-normal">(tùy chọn)</span></span><input class="form-control" name="birthday" maxlength="200" placeholder="VD 15/08/1992"></label>
+              </div>
+              <label id="relative-other-parent" class="d-block" hidden>
+                <span class="form-label">Cha hoặc mẹ còn lại</span>
+                <select class="form-select" name="otherParent"></select>
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-primary" disabled>Thêm vào cây</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <div class="modal modal-blur fade" id="tree-pdf-modal" tabindex="-1" aria-labelledby="tree-pdf-title">
       <div class="modal-dialog modal-dialog-centered">
         <form id="tree-pdf-form" class="modal-content">

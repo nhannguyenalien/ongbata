@@ -8,23 +8,46 @@
   </head>
   <body class="antialiased">
     <div id="app-shell"></div>
-
-    <div class="page-wrapper">
-      <div class="container-fluid py-2">
-        <div class="d-flex align-items-center justify-content-between mb-2">
-          <h2 class="page-title mb-0" id="family-name">Bản đồ mộ</h2>
-          <a id="back-link" href="#" class="btn btn-outline-secondary">← Về cây gia phả</a>
-        </div>
-        <div id="map-error" class="alert alert-danger d-none" role="alert"></div>
-        <div id="map-empty" class="alert alert-info d-none" role="alert">
-          Chưa có ngôi mộ nào có tọa độ. Vào chi tiết từng người để thêm kinh độ/vĩ độ.
-        </div>
-        <div class="card">
-          <div id="map" style="width:100%; height:75vh;"></div>
+    <main class="page-wrapper">
+      <div class="container-xl py-3">
+        <header class="grave-heading">
+          <div>
+            <h1 class="page-title" id="family-name">Bản đồ mộ</h1>
+            <p class="text-secondary mb-0" id="grave-family"></p>
+          </div>
+          <a id="back-link" href="/trees.html" class="btn btn-outline-secondary">← Về cây gia phả</a>
+        </header>
+        <div id="map-error" class="alert alert-danger mt-3" role="alert" hidden></div>
+        <div id="grave-workspace" class="grave-workspace card" hidden>
+          <aside class="grave-sidebar" aria-label="Tìm mộ">
+            <div class="grave-search">
+              <label for="grave-search" class="form-label">Tìm theo tên</label>
+              <input id="grave-search" type="search" class="form-control" placeholder="Nhập họ hoặc tên">
+              <p id="grave-count" class="small text-secondary mb-0 mt-2" role="status"></p>
+            </div>
+            <ul id="grave-list" class="grave-list"></ul>
+          </aside>
+          <section class="grave-map-panel" aria-label="Vị trí các ngôi mộ">
+            <div class="grave-toolbar">
+              <button type="button" id="locate-me" class="btn btn-primary">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                Vị trí của tôi
+              </button>
+              <button type="button" id="show-graves" class="btn btn-outline-secondary">Xem tất cả mộ</button>
+              <p id="location-status" class="small text-secondary mb-0" role="status" hidden></p>
+            </div>
+            <div id="map"></div>
+            <div id="grave-selection" class="grave-selection" hidden>
+              <div>
+                <h2 id="selected-name" class="h3 mb-1"></h2>
+                <p id="selected-details" class="text-secondary small mb-0"></p>
+              </div>
+              <a id="grave-directions" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Chỉ đường đi bộ · Google Maps</a>
+            </div>
+          </section>
         </div>
       </div>
-    </div>
-
+    </main>
     <script type="module" src="/src/tomb-map.js"></script>
   </body>
 </html>
