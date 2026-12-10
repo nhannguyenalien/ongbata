@@ -44,11 +44,17 @@
               <input id="tree-search" type="search" placeholder="Tìm thành viên…" aria-label="Tìm thành viên" aria-controls="tree-search-results" autocomplete="off">
               <div id="tree-search-results" class="tree-search-results" hidden></div>
             </div>
-            <strong id="tree-reference" class="tree-reference"></strong>
+            <div class="tree-reference">
+              <strong id="tree-reference" hidden></strong>
+              <label id="tree-viewer-field" hidden>
+                Bạn là ai trong gia phả?
+                <select id="tree-viewer" class="form-select form-select-sm"></select>
+              </label>
+            </div>
             <div class="tree-view-actions" role="group" aria-label="Điều khiển sơ đồ">
               <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ">−</button>
               <button id="tree-zoom-in" type="button" aria-label="Phóng to">+</button>
-              <button id="tree-center" type="button">Về mốc</button>
+              <button id="tree-center" type="button">Về vị trí của bạn</button>
               <button id="tree-fit" type="button">Vừa khung</button>
               <button type="button" data-bs-toggle="modal" data-bs-target="#tree-pdf-modal">Tải PDF</button>
             </div>

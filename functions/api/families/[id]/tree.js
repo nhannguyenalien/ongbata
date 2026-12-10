@@ -25,6 +25,9 @@ export const onRequestGet = withErrorHandling(async (context) => {
 
   return json({
     family: { id: family.id, name: family.name, visibility: family.visibility },
+    viewerPersonId: context.data.user
+      ? persons.find((person) => person.linked_user_id === context.data.user.id)?.id ?? null
+      : null,
     data: assembleFamilyChartData(persons, spousePairs),
   })
 })

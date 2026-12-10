@@ -8,7 +8,7 @@ import { Modal } from '@tabler/core/dist/js/tabler.esm.js'
 import { mountAppShell } from './lib/shell.js'
 import { apiFetch, ApiError } from './lib/api.js'
 import { layoutTree } from './lib/tree-layout.js'
-import { ancestorTitle, getTreeLineage } from './lib/tree-lineage.js'
+import { getTreeLineage } from './lib/tree-lineage.js'
 import { computeOperations, parseGraveCoordinates } from './lib/tree-diff.js'
 
 const params = new URL(window.location.href).searchParams
@@ -47,6 +47,22 @@ if (!familyId) {
 let serverSnapshot = []
 let f3Chart
 let f3EditTree
+let viewerKey
+let viewerId
+const viewerSelect = document.getElementById('tree-viewer')
+const viewerLabel = document.getElementById('tree-reference')
+const centerButton = document.getElementById('tree-center')
+
+function setViewer(id) {
+  viewerId = id || null
+  if (viewerId) localStorage.setItem(viewerKey, viewerId)
+  else localStorage.removeItem(viewerKey)
+  centerButton.disabled = !viewerId
+  if (viewerId) centerReference(viewerId)
+  else f3Chart?.updateTree({ transition_time: 0 })
+}
+
+viewerSelect.addEventListener('change', () => setViewer(viewerSelect.value))
 
 for (const [id, amount] of [['tree-zoom-in', 1.25], ['tree-zoom-out', 0.8]]) {
   document.getElementById(id).addEventListener('click', () => {
@@ -58,10 +74,11 @@ document.getElementById('tree-fit').addEventListener('click', () => {
   f3Chart?.updateTree({ tree_position: 'fit', transition_time: 0 })
 })
 
-function centerReference() {
+function centerReference(personId) {
+  if (personId) f3Chart.updateMainId(personId)
   f3Chart?.updateTree({ initial: false, tree_position: 'main_to_middle', transition_time: 0 })
 }
-document.getElementById('tree-center').addEventListener('click', centerReference)
+centerButton.addEventListener('click', () => centerReference(viewerId))
 
 const search = document.getElementById('tree-search')
 const results = document.getElementById('tree-search-results')
@@ -88,8 +105,7 @@ function renderSearchResults() {
     }
     result.addEventListener('click', () => {
       f3EditTree.closeForm()
-      f3Chart.updateMainId(person.id)
-      centerReference()
+      centerReference(person.id)
       search.value = ''
       results.hidden = true
       search.focus()
@@ -170,10 +186,9 @@ function populatePersonSelect(data) {
   }
 }
 
-const cardSize = { w: 240, h: 78 }
+const cardSize = { w: 320, h: 138 }
 
 function setupCardActions(f3Card, f3EditTree) {
-  const referenceLabel = document.getElementById('tree-reference')
   const relationshipLayer = d3.select(f3Chart.svg).select('.links_view')
   const drawLine = d3.line().x(({ x }) => x).y(({ y }) => y)
   let lineage
@@ -182,8 +197,7 @@ function setupCardActions(f3Card, f3EditTree) {
   f3Chart.setBeforeUpdate((props) => {
     const reference = f3Chart.getMainDatum()
     const people = f3Chart.store.getData()
-    lineage = getTreeLineage(people, reference.id)
-    referenceLabel.textContent = `Mốc xưng hô · ${personName(reference)}`
+    lineage = getTreeLineage(people, viewerId)
 
     // The editor uses the library's local relationship view in its special modes.
     if (f3EditTree.isRemovingRelative() || f3EditTree.isAddingRelative()) {
@@ -233,7 +247,7 @@ function setupCardActions(f3Card, f3EditTree) {
     const label = card.querySelector('.card-label')
     const person = d.data.data
     const name = personName(d.data)
-    const lifespan = [person.birthday, person.death].filter(Boolean).join(' – ')
+    card.classList.toggle('tree-person-viewer', d.data.id === viewerId)
     label.replaceChildren()
     const heading = document.createElement('div')
     heading.className = 'tree-person-heading'
@@ -243,7 +257,7 @@ function setupCardActions(f3Card, f3EditTree) {
       ? `Đời thứ ${lineage.generations.get(d.data.id)}`
       : 'Chưa rõ đời'
     heading.append(generation)
-    const title = ancestorTitle(lineage.ancestorDepth.get(d.data.id), person.gender)
+    const title = lineage.titles.get(d.data.id)
     if (title) {
       const titleEl = document.createElement('span')
       titleEl.className = 'tree-person-kin'
@@ -257,13 +271,11 @@ function setupCardActions(f3Card, f3EditTree) {
     nameEl.textContent = name
     nameEl.title = nameEl.textContent
     label.append(nameEl)
-    if (lifespan) {
-      const dates = document.createElement('div')
-      dates.className = 'tree-person-dates'
-      dates.textContent = person.death && !person.birthday ? `Mất ${person.death}` : lifespan
-      dates.title = dates.textContent
-      label.append(dates)
-    }
+    const dates = document.createElement('div')
+    dates.className = 'tree-person-dates'
+    dates.textContent = person.birthday ? `Sinh ${displayDate(person.birthday)}` : 'Chưa rõ ngày sinh'
+    if (person.death) dates.textContent += ` · Mất ${displayDate(person.death)}`
+    label.append(dates)
 
     if (f3EditTree.isRemovingRelative()) return
 
@@ -306,6 +318,10 @@ const otherParentField = document.getElementById('relative-other-parent')
 const parentGenders = { father: 'M', mother: 'F' }
 let relativeAnchorId
 let relativeTrigger
+
+function displayDate(value) {
+  return value.replace(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/, '$3/$2/$1')
+}
 
 function personName(person) {
   return [person.data['last name'], person.data['first name']].filter(Boolean).join(' ') || 'Chưa có tên'
@@ -480,10 +496,21 @@ function setupFormCustomizations(f3EditTree) {
 }
 
 async function loadTree() {
-  const { family, data } = await apiFetch(`/api/families/${familyId}/tree?${accessParams}`)
+  const { family, data, viewerPersonId } = await apiFetch(`/api/families/${familyId}/tree?${accessParams}`)
   familyNameEl.textContent = family.name
   serverSnapshot = data
   populatePersonSelect(data)
+  const linkedViewer = data.find(({ id }) => id === viewerPersonId)
+  const savedViewer = localStorage.getItem(viewerKey)
+  viewerId = linkedViewer?.id || data.find(({ id }) => id === savedViewer)?.id || null
+  viewerLabel.hidden = !linkedViewer
+  viewerLabel.textContent = linkedViewer ? `Bạn đang xem với tên ${personName(linkedViewer)}` : ''
+  document.getElementById('tree-viewer-field').hidden = Boolean(linkedViewer)
+  viewerSelect.replaceChildren(new Option('Chọn tên của bạn', ''), ...[...data]
+    .sort((a, b) => personName(a).localeCompare(personName(b), 'vi'))
+    .map((person) => new Option(personName(person), person.id)))
+  viewerSelect.value = viewerId || ''
+  centerButton.disabled = !viewerId
 
   emptyState.classList.toggle('d-none', data.length > 0)
   chartCard.classList.toggle('d-none', data.length === 0)
@@ -493,7 +520,7 @@ async function loadTree() {
 
   if (!f3Chart) {
     f3Chart = f3.createChart('#FamilyChart', structuredClone(data))
-    f3Chart.setCardXSpacing(342).setCardYSpacing(176).setTransitionTime(260).setSingleParentEmptyCard(false)
+    f3Chart.setCardXSpacing(420).setCardYSpacing(235).setTransitionTime(260).setSingleParentEmptyCard(false)
     const f3Card = f3Chart.setCardHtml().setCardDim(cardSize).setCardDisplay([])
     f3EditTree = f3Chart
       .editTree()
@@ -527,7 +554,7 @@ async function loadTree() {
     })
     setupFormCustomizations(f3EditTree)
     setupCardActions(f3Card, f3EditTree)
-    centerReference()
+    centerReference(viewerId)
   } else {
     f3Chart.updateData(structuredClone(data))
     f3Chart.updateTree()
@@ -543,6 +570,7 @@ async function init() {
     return
   }
 
+  viewerKey = `tree-viewer:${me.id || me.email}:${familyId}`
   mountAppShell({ activeHref: '/trees.html', userEmail: me.email, isAdmin: me.isAdmin })
 
   try {
