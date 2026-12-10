@@ -180,6 +180,10 @@ function getKinshipTitles(people, parents, viewerId, labelFor) {
   }
 
   const inLawTitles = {
+    Anh: 'Chị dâu',
+    Chị: 'Anh rể',
+    'Anh/chị': 'Vợ/chồng của anh/chị',
+    'Anh/chị/em': 'Vợ/chồng của anh/chị/em',
     Chú: 'Thím',
     Cô: 'Dượng',
     Cậu: 'Mợ',
@@ -201,8 +205,13 @@ function getKinshipTitles(people, parents, viewerId, labelFor) {
     }
     const partners = [...spousesByPerson.get(id)].filter((partner) => directTitles.has(partner))
     if (partners.length === 1) {
-      const title = directTitles.get(partners[0])
+      const [partner] = partners
+      const title = directTitles.get(partner)
       if (title.startsWith('Con')) titles.set(id, gendered(person, 'Con rể', 'Con dâu', 'Dâu/rể'))
+      else if (title === 'Em') {
+        const sibling = people.get(partner)
+        titles.set(id, gendered(sibling, 'Em dâu', 'Em rể', 'Vợ/chồng của em'))
+      }
       else if (title === 'Bác') titles.set(id, gendered(person, 'Bác', 'Bác gái', 'Bác'))
       else if (title === 'Anh em trai của ba') titles.set(id, 'Vợ hoặc chồng của anh em trai của ba')
       else if (inLawTitles[title]) titles.set(id, inLawTitles[title])
