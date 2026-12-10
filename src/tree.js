@@ -7,6 +7,7 @@ import * as f3 from 'family-chart'
 import { Modal } from '@tabler/core/dist/js/tabler.esm.js'
 import { mountAppShell } from './lib/shell.js'
 import { apiFetch, ApiError } from './lib/api.js'
+import { ancestorTitle, getTreeLineage } from './lib/tree-lineage.js'
 import { computeOperations, parseGraveCoordinates } from './lib/tree-diff.js'
 
 const params = new URL(window.location.href).searchParams
@@ -118,18 +119,43 @@ function appendCardAction(container, label, icon, action) {
 }
 
 function setupCardActions(f3Card, f3EditTree) {
+  const referenceLabel = document.getElementById('tree-reference')
+  let lineage
+  f3Chart.setBeforeUpdate(() => {
+    const reference = f3Chart.getMainDatum()
+    lineage = getTreeLineage(f3Chart.store.getData(), reference?.id)
+    referenceLabel.textContent = reference ? `Xưng hô theo ${personName(reference)}` : ''
+  })
+
   f3Card.setOnCardUpdate(function (d) {
     if (d.data._new_rel_data || d.data.to_add || d.data.unknown) return
 
     const card = this.querySelector('.card-inner')
     const label = card.querySelector('.card-label')
     const person = d.data.data
-    const name = [person['last name'], person['first name']].filter(Boolean).join(' ')
+    const name = personName(d.data)
     const lifespan = [person.birthday, person.death].filter(Boolean).join(' – ')
     label.replaceChildren()
+    const heading = document.createElement('div')
+    heading.className = 'tree-person-heading'
+    const generation = document.createElement('span')
+    generation.className = 'tree-person-generation'
+    generation.textContent = lineage.generations.has(d.data.id)
+      ? `Đời thứ ${lineage.generations.get(d.data.id)}`
+      : 'Chưa rõ đời'
+    heading.append(generation)
+    const title = ancestorTitle(lineage.ancestorDepth.get(d.data.id), person.gender)
+    if (title) {
+      const titleEl = document.createElement('span')
+      titleEl.className = 'tree-person-kin'
+      titleEl.textContent = title
+      titleEl.title = title
+      heading.append(titleEl)
+    }
+    label.append(heading)
     const nameEl = document.createElement('div')
     nameEl.className = 'tree-person-name'
-    nameEl.textContent = name || 'Chưa có tên'
+    nameEl.textContent = name
     nameEl.title = nameEl.textContent
     label.append(nameEl)
     if (lifespan) {
@@ -162,6 +188,9 @@ function setupCardActions(f3Card, f3EditTree) {
         f3EditTree.closeForm()
       }
     } else {
+      if (!f3EditTree.isRemovingRelative() && !d.data.unknown && !d.data.to_add) {
+        f3Chart.updateMain(d.data)
+      }
       f3EditTree.open(d.data)
     }
   })
@@ -363,8 +392,8 @@ async function loadTree() {
 
   if (!f3Chart) {
     f3Chart = f3.createChart('#FamilyChart', structuredClone(data))
-    f3Chart.setCardXSpacing(286).setCardYSpacing(156).setTransitionTime(260)
-    const f3Card = f3Chart.setCardHtml().setCardDim({ w: 234, h: 92 }).setCardDisplay([])
+    f3Chart.setCardXSpacing(342).setCardYSpacing(176).setTransitionTime(260)
+    const f3Card = f3Chart.setCardHtml().setCardDim({ w: 292, h: 108 }).setCardDisplay([])
     f3EditTree = f3Chart
       .editTree()
       // 'gender' deliberately left out: the library always renders its own gender

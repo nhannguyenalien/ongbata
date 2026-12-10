@@ -19,6 +19,19 @@
 }
 
 .tree-actions,
+.tree-hint strong {
+  margin-inline-end: .6rem;
+  color: #68372a;
+}
+
+.tree-hint details {
+  margin-top: .2rem;
+}
+
+.tree-hint details p {
+  margin: .25rem 0 0;
+}
+
 .tree-view-actions {
   display: flex;
   align-items: center;
@@ -91,7 +104,9 @@
   --tree-wash: #f8f4eaf0;
   --tree-edge-wash: #f8f4eabb;
   --tree-link: #8b9b90;
-  --tree-card: #fffefa;
+  --tree-card: #fff9eb;
+  --tree-lacquer: #873c30;
+  --tree-gilt: #ba9254;
   --tree-border: #e3ded3;
   --tree-muted: #5f6e65;
   --tree-focus: #39715a;
@@ -116,7 +131,9 @@
   --tree-wash: #192522fc;
   --tree-edge-wash: #192522ef;
   --tree-link: #94aea2;
-  --tree-card: #263732;
+  --tree-card: #2b2923;
+  --tree-lacquer: #ffc0a9;
+  --tree-gilt: #b2905b;
   --tree-border: #52645b;
   --tree-muted: #becfc5;
   --tree-focus: #92c6a9;
@@ -146,13 +163,21 @@
 #FamilyChart .card-image-rect {
   position: relative;
   gap: 10px;
-  padding: 10px;
+  padding: 12px;
   background: var(--tree-card);
-  border: 1px solid var(--tree-border);
-  border-inline-start: 4px solid var(--tree-accent);
-  border-radius: 12px;
+  border: 1px solid var(--tree-gilt);
+  border-radius: 7px;
   box-shadow: 0 3px 10px var(--tree-shadow);
   color: var(--text-color);
+}
+
+#FamilyChart .card-image-rect:has(.tree-person-heading)::before {
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--tree-gilt) 55%, transparent);
+  border-radius: 4px;
+  content: '';
+  pointer-events: none;
 }
 
 #FamilyChart .card:hover > .card-inner {
@@ -161,7 +186,7 @@
 }
 
 #FamilyChart .card-main .card-inner {
-  outline: 2px solid var(--tree-focus);
+  outline: 2px solid var(--tree-lacquer);
   outline-offset: 2px;
 }
 
@@ -189,8 +214,34 @@
   line-height: 1.2;
 }
 
+.tree-person-heading {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  color: var(--tree-lacquer);
+  white-space: nowrap;
+}
+
+.tree-person-generation {
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 2px 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tree-person-kin {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .tree-person-name {
-  font-size: 15px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
   font-weight: 700;
   overflow: hidden;
   display: -webkit-box;
