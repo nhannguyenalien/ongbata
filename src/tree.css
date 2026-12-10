@@ -150,6 +150,12 @@
   stroke-linejoin: round;
 }
 
+#FamilyChart .tree-spouse-line {
+  stroke: #916843;
+  stroke-dasharray: 5 4;
+}
+
+
 #FamilyChart .card-male { --tree-accent: var(--male-color); }
 #FamilyChart .card-female { --tree-accent: var(--female-color); }
 #FamilyChart .card-genderless { --tree-accent: var(--genderless-color); }

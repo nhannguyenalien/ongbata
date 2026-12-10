@@ -61,6 +61,7 @@ export function layoutTree(people, { cardWidth, cardHeight, spouseGap }) {
 
   const cards = new Map()
   const links = []
+  const coupleAnchors = new Map()
   for (const [id, group] of groups) {
     const node = graph.node(id)
     const x = node.x - node.width / 2
@@ -70,6 +71,14 @@ export function layoutTree(people, { cardWidth, cardHeight, spouseGap }) {
     group.spouses.forEach(([first, second], index) => {
       const a = cards.get(first)
       const b = cards.get(second)
+      if (Math.abs(a.x - b.x) === cardWidth + spouseGap) {
+        const left = Math.min(a.x, b.x) + cardWidth
+        const right = Math.max(a.x, b.x)
+        const y = a.y + cardHeight / 2
+        links.push({ spouse: true, points: [{ x: left, y }, { x: right, y }] })
+        coupleAnchors.set(JSON.stringify([first, second]), { x: (left + right) / 2, y })
+        return
+      }
       const y = a.y - 8 * (index + 1)
       const ax = a.x + cardWidth / 2
       const bx = b.x + cardWidth / 2
@@ -77,6 +86,7 @@ export function layoutTree(people, { cardWidth, cardHeight, spouseGap }) {
     })
   }
 
+  const branches = new Map()
   for (const { edge, parents, child } of parentLinks.values()) {
     const b = cards.get(child)
     const route = graph.edge(edge).points
@@ -87,6 +97,21 @@ export function layoutTree(people, { cardWidth, cardHeight, spouseGap }) {
     const down = sourceNode.y < targetNode.y
     const exitY = sourceNode.y + (down ? 1 : -1) * (cardHeight / 2 + clearance)
     const entryY = targetNode.y + (down ? -1 : 1) * (cardHeight / 2 + clearance)
+    if (down && route.length === 3 && entryY > exitY) {
+      const parentIds = JSON.stringify([...parents].sort())
+      const key = JSON.stringify([parentIds, targetNode.y])
+      if (!branches.has(key)) {
+        const anchors = coupleAnchors.has(parentIds)
+          ? [coupleAnchors.get(parentIds)]
+          : parents.map((parent) => {
+              const card = cards.get(parent)
+              return { x: card.x + cardWidth / 2, y: card.y + cardHeight }
+            })
+        branches.set(key, { anchors, children: [], exitY, entryY })
+      }
+      branches.get(key).children.push({ x: b.x + cardWidth / 2, y: b.y })
+      continue
+    }
     for (const parent of parents) {
       const a = cards.get(parent)
       const ax = a.x + cardWidth / 2
@@ -98,6 +123,31 @@ export function layoutTree(people, { cardWidth, cardHeight, spouseGap }) {
     links.push({
       points: [{ x: first.x, y: exitY }, ...route, { x: last.x, y: entryY }, { x: bx, y: entryY }, { x: bx, y: by }],
     })
+  }
+
+  // Give overlapping sibling branches separate lanes in the space between rows.
+  const bands = new Map()
+  for (const { anchors, children, exitY, entryY } of branches.values()) {
+    const points = [...anchors, ...children]
+    const xs = points.map(({ x }) => x)
+    const key = JSON.stringify([exitY, entryY])
+    if (!bands.has(key)) bands.set(key, { exitY, entryY, branches: [] })
+    bands.get(key).branches.push({ points, left: Math.min(...xs), right: Math.max(...xs) })
+  }
+  for (const { exitY, entryY, branches: rowBranches } of bands.values()) {
+    const laneEnds = []
+    for (const branch of rowBranches.sort((a, b) => a.left - b.left)) {
+      const available = laneEnds.findIndex((end) => end + 6 < branch.left)
+      branch.lane = available === -1 ? laneEnds.length : available
+      laneEnds[branch.lane] = branch.right
+    }
+    for (const { points, left, right, lane } of rowBranches) {
+      const y = exitY + (entryY - exitY) * (lane + 1) / (laneEnds.length + 1)
+      for (const point of points) {
+        links.push({ points: [point, { x: point.x, y }] })
+      }
+      if (left !== right) links.push({ points: [{ x: left, y }, { x: right, y }] })
+    }
   }
 
   for (const link of links) {

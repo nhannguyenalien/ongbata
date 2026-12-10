@@ -163,9 +163,11 @@ function setupCardActions(f3Card, f3EditTree) {
     relationshipLayer.selectAll('.tree-relationship')
       .data(layout.links)
       .join('path')
-      .attr('class', 'tree-relationship')
+      .attr('class', ({ spouse }) => spouse ? 'tree-relationship tree-spouse-line' : 'tree-relationship')
       .attr('fill', 'none')
       .attr('stroke-width', 2)
+      .attr('stroke-linecap', 'round')
+      .attr('stroke-linejoin', 'round')
       .attr('d', ({ points }) => drawLine(points))
   })
 
