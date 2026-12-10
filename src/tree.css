@@ -67,20 +67,16 @@
   font-weight: 600;
 }
 
-.tree-reference label {
+#tree-viewer-field:not([hidden]) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .375rem;
 }
 
-.tree-reference label[hidden] {
-  display: none;
-}
-
-.tree-reference select {
-  width: auto;
-  max-width: min(100%, 18rem);
+#tree-viewer-field .tree-search {
+  flex-grow: 1;
+  max-width: 19rem;
 }
 
 .tree-search {
@@ -103,6 +99,8 @@
   position: absolute;
   inset: calc(100% + .25rem) 0 auto;
   z-index: 5;
+  max-height: min(16rem, 45vh);
+  overflow-y: auto;
   border: 1px solid #d8dfd6;
   border-radius: .45rem;
   background: #fff;

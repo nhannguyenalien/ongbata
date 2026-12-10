@@ -46,10 +46,13 @@
             </div>
             <div class="tree-reference">
               <strong id="tree-reference" hidden></strong>
-              <label id="tree-viewer-field" hidden>
-                Bạn là ai trong gia phả?
-                <select id="tree-viewer" class="form-select form-select-sm"></select>
-              </label>
+              <div id="tree-viewer-field" hidden>
+                <label for="tree-viewer">Bạn là ai trong gia phả?</label>
+                <div class="tree-search">
+                  <input id="tree-viewer" type="search" placeholder="Gõ tên của bạn…" aria-controls="tree-viewer-results" autocomplete="off">
+                  <div id="tree-viewer-results" class="tree-search-results" hidden></div>
+                </div>
+              </div>
             </div>
             <div class="tree-view-actions" role="group" aria-label="Điều khiển sơ đồ">
               <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ">−</button>

@@ -49,20 +49,16 @@ let f3Chart
 let f3EditTree
 let viewerKey
 let viewerId
-const viewerSelect = document.getElementById('tree-viewer')
+const viewerSearch = document.getElementById('tree-viewer')
 const viewerLabel = document.getElementById('tree-reference')
 const centerButton = document.getElementById('tree-center')
 
 function setViewer(id) {
-  viewerId = id || null
-  if (viewerId) localStorage.setItem(viewerKey, viewerId)
-  else localStorage.removeItem(viewerKey)
-  centerButton.disabled = !viewerId
-  if (viewerId) centerReference(viewerId)
-  else f3Chart?.updateTree({ transition_time: 0 })
+  viewerId = id
+  localStorage.setItem(viewerKey, id)
+  centerButton.disabled = false
+  centerReference(id)
 }
-
-viewerSelect.addEventListener('change', () => setViewer(viewerSelect.value))
 
 for (const [id, amount] of [['tree-zoom-in', 1.25], ['tree-zoom-out', 0.8]]) {
   document.getElementById(id).addEventListener('click', () => {
@@ -80,63 +76,106 @@ function centerReference(personId) {
 }
 centerButton.addEventListener('click', () => centerReference(viewerId))
 
-const search = document.getElementById('tree-search')
-const results = document.getElementById('tree-search-results')
 function searchKey(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
 
-function renderSearchResults() {
-  const query = searchKey(search.value.trim())
-  results.replaceChildren()
-  results.hidden = !query
-  if (!query) return
+function setupPersonSearch(input, onChoose, { chooseViewer = false } = {}) {
+  const results = document.getElementById(input.getAttribute('aria-controls'))
+  const wrapper = input.parentElement
+  const selectedName = () => {
+    const selected = serverSnapshot.find(({ id }) => id === viewerId)
+    return selected ? personName(selected) : ''
+  }
 
-  const matches = (f3Chart?.store.getData() || []).filter((person) => searchKey(personName(person)).includes(query))
-  for (const person of matches.slice(0, 8)) {
-    const result = document.createElement('button')
-    result.type = 'button'
-    result.textContent = personName(person)
-    const life = [person.data.birthday, person.data.death].filter(Boolean).join(' – ')
-    if (life) {
-      const dates = document.createElement('small')
-      dates.textContent = life
-      result.append(dates)
-    }
-    result.addEventListener('click', () => {
-      f3EditTree.closeForm()
-      centerReference(person.id)
-      search.value = ''
-      results.hidden = true
-      search.focus()
+  function closeResults() {
+    results.hidden = true
+    if (chooseViewer) input.value = selectedName()
+  }
+
+  function renderResults() {
+    const query = searchKey(input.value.trim())
+    results.replaceChildren()
+    results.hidden = !query && !chooseViewer
+    if (results.hidden) return
+
+    const words = query.split(/\s+/)
+    const people = chooseViewer ? serverSnapshot : f3Chart?.store.getData() || []
+    const matches = people.filter((person) => {
+      const name = searchKey(personName(person))
+      return words.every((word) => name.includes(word))
     })
-    results.append(result)
+    if (chooseViewer) matches.sort((a, b) => personName(a).localeCompare(personName(b), 'vi'))
+    for (const person of chooseViewer ? matches : matches.slice(0, 8)) {
+      const result = document.createElement('button')
+      result.type = 'button'
+      result.textContent = personName(person)
+      const life = [person.data.birthday, person.data.death].filter(Boolean).map(displayDate).join(' – ')
+      if (life) {
+        const dates = document.createElement('small')
+        dates.textContent = life
+        result.append(dates)
+      }
+      result.addEventListener('click', () => {
+        onChoose(person.id)
+        if (!chooseViewer) input.value = ''
+        input.focus()
+        closeResults()
+      })
+      results.append(result)
+    }
+    if (!matches.length) {
+      const message = document.createElement('span')
+      message.textContent = 'Không tìm thấy thành viên'
+      results.append(message)
+    }
   }
-  if (!matches.length) {
-    const message = document.createElement('span')
-    message.textContent = 'Không tìm thấy thành viên'
-    results.append(message)
-  }
+
+  input.addEventListener('focus', (event) => {
+    if (results.contains(event.relatedTarget)) return
+    if (chooseViewer) input.select()
+    renderResults()
+  })
+  input.addEventListener('input', renderResults)
+  wrapper.addEventListener('keydown', (event) => {
+    if (event.isComposing) return
+    if (event.key === 'Escape' && !results.hidden) {
+      event.preventDefault()
+      input.focus()
+      closeResults()
+    }
+    if (event.key === 'Enter' && !results.hidden) {
+      const choice = event.target === input ? results.querySelector('button') : event.target.closest('button')
+      if (!choice) return
+      event.preventDefault()
+      choice.click()
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (results.hidden && chooseViewer) renderResults()
+      if (results.hidden) return
+      event.preventDefault()
+      if (event.target === input) {
+        results.querySelector(event.key === 'ArrowDown' ? 'button:first-child' : 'button:last-child')?.focus()
+      } else if (event.key === 'ArrowDown') {
+        event.target.nextElementSibling?.focus()
+      } else {
+        (event.target.previousElementSibling || input).focus()
+      }
+    }
+  })
+  wrapper.addEventListener('focusout', (event) => {
+    if (!wrapper.contains(event.relatedTarget)) closeResults()
+  })
 }
 
-search.addEventListener('focus', renderSearchResults)
-search.addEventListener('input', renderSearchResults)
-search.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && !results.hidden) results.querySelector('button')?.click()
-  if (event.key === 'ArrowDown' && !results.hidden) {
-    event.preventDefault()
-    results.querySelector('button')?.focus()
-  }
+setupPersonSearch(document.getElementById('tree-search'), (id) => {
+  f3EditTree.closeForm()
+  centerReference(id)
 })
-search.parentElement.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
-    search.focus()
-    results.hidden = true
-  }
-})
-search.parentElement.addEventListener('focusout', (event) => {
-  if (!search.parentElement.contains(event.relatedTarget)) results.hidden = true
-})
+setupPersonSearch(viewerSearch, (id) => {
+  f3EditTree.closeForm()
+  setViewer(id)
+}, { chooseViewer: true })
 
 const pdfForm = document.getElementById('tree-pdf-form')
 const pdfModal = document.getElementById('tree-pdf-modal')
@@ -506,10 +545,8 @@ async function loadTree() {
   viewerLabel.hidden = !linkedViewer
   viewerLabel.textContent = linkedViewer ? `Bạn đang xem với tên ${personName(linkedViewer)}` : ''
   document.getElementById('tree-viewer-field').hidden = Boolean(linkedViewer)
-  viewerSelect.replaceChildren(new Option('Chọn tên của bạn', ''), ...[...data]
-    .sort((a, b) => personName(a).localeCompare(personName(b), 'vi'))
-    .map((person) => new Option(personName(person), person.id)))
-  viewerSelect.value = viewerId || ''
+  const viewer = data.find(({ id }) => id === viewerId)
+  viewerSearch.value = viewer ? personName(viewer) : ''
   centerButton.disabled = !viewerId
 
   emptyState.classList.toggle('d-none', data.length > 0)
