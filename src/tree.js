@@ -7,6 +7,7 @@ import * as f3 from 'family-chart'
 import { Modal } from '@tabler/core/dist/js/tabler.esm.js'
 import { mountAppShell } from './lib/shell.js'
 import { apiFetch, ApiError } from './lib/api.js'
+import { layoutTree } from './lib/tree-layout.js'
 import { ancestorTitle, getTreeLineage } from './lib/tree-lineage.js'
 import { computeOperations, parseGraveCoordinates } from './lib/tree-diff.js'
 
@@ -118,13 +119,54 @@ function appendCardAction(container, label, icon, action) {
     })
 }
 
+const cardSize = { w: 292, h: 108 }
+
 function setupCardActions(f3Card, f3EditTree) {
   const referenceLabel = document.getElementById('tree-reference')
+  const relationshipLayer = d3.select(f3Chart.svg).select('.links_view')
+  const drawLine = d3.line().x(({ x }) => x).y(({ y }) => y)
   let lineage
-  f3Chart.setBeforeUpdate(() => {
+  let layout
+  let previousRelationships
+  f3Chart.setBeforeUpdate((props) => {
     const reference = f3Chart.getMainDatum()
-    lineage = getTreeLineage(f3Chart.store.getData(), reference?.id)
-    referenceLabel.textContent = reference ? `Xưng hô theo ${personName(reference)}` : ''
+    const people = f3Chart.store.getData()
+    lineage = getTreeLineage(people, reference.id)
+    referenceLabel.textContent = `Xưng hô theo ${personName(reference)}`
+
+    // The editor uses the library's local relationship view in its special modes.
+    if (f3EditTree.isRemovingRelative() || f3EditTree.isAddingRelative()) {
+      relationshipLayer.selectAll('.tree-relationship').remove()
+      return
+    }
+    props.tree_position ??= 'inherit'
+    const relationships = JSON.stringify(people.map(({ id, rels }) => [id, rels.parents, rels.spouses]))
+    if (relationships !== previousRelationships) {
+      layout = layoutTree(people, { cardWidth: cardSize.w, cardHeight: cardSize.h, spouseGap: 50 })
+      previousRelationships = relationships
+    }
+
+    // Supply the full layout to family-chart while keeping its cards, editor and zoom.
+    const tree = f3Chart.store.getTree()
+    tree.data = people.map((person) => {
+      const { x, y } = layout.cards.get(person.id)
+      return {
+        data: person, tid: person.id, depth: 0, all_rels_displayed: true,
+        x: x + cardSize.w / 2, y: y + cardSize.h / 2,
+      }
+    })
+    const padding = 24
+    tree.dim = {
+      x_off: padding, y_off: padding,
+      width: layout.width + 2 * padding, height: layout.height + 2 * padding,
+    }
+    relationshipLayer.selectAll('.tree-relationship')
+      .data(layout.links)
+      .join('path')
+      .attr('class', 'tree-relationship')
+      .attr('fill', 'none')
+      .attr('stroke-width', 2)
+      .attr('d', ({ points }) => drawLine(points))
   })
 
   f3Card.setOnCardUpdate(function (d) {
@@ -189,7 +231,7 @@ function setupCardActions(f3Card, f3EditTree) {
       }
     } else {
       if (!f3EditTree.isRemovingRelative() && !d.data.unknown && !d.data.to_add) {
-        f3Chart.updateMain(d.data)
+        f3Chart.updateMainId(d.data.id).updateTree({ transition_time: 0 })
       }
       f3EditTree.open(d.data)
     }
@@ -296,7 +338,7 @@ relativeForm.addEventListener('submit', (event) => {
   }
 
   f3EditTree.closeForm()
-  f3Chart.updateData([...data, person]).updateMainId(anchor.id).updateTree({ tree_position: 'fit' })
+  f3Chart.updateData([...data, person]).updateMainId(anchor.id).updateTree()
   f3EditTree.updateHistory()
   setStatus('Đã thêm vào cây. Bấm Lưu thay đổi để lưu.', 'text-warning')
   relativeModal.hide()
@@ -392,8 +434,8 @@ async function loadTree() {
 
   if (!f3Chart) {
     f3Chart = f3.createChart('#FamilyChart', structuredClone(data))
-    f3Chart.setCardXSpacing(342).setCardYSpacing(176).setTransitionTime(260)
-    const f3Card = f3Chart.setCardHtml().setCardDim({ w: 292, h: 108 }).setCardDisplay([])
+    f3Chart.setCardXSpacing(342).setCardYSpacing(176).setTransitionTime(260).setSingleParentEmptyCard(false)
+    const f3Card = f3Chart.setCardHtml().setCardDim(cardSize).setCardDisplay([])
     f3EditTree = f3Chart
       .editTree()
       // 'gender' deliberately left out: the library always renders its own gender
