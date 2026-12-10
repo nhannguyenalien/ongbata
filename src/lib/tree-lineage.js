@@ -93,7 +93,7 @@ function collateralTitle(person, viewer, up, down, parent, side) {
   if (up === 1 && down === 2) return 'Cháu'
   if (up < down) return 'Cháu họ'
   if (up - down === 1) return 'Bác/chú/cô/cậu/dì họ'
-  return gendered(person, 'Ôn họ', 'Mệ họ', 'Ôn/mệ họ')
+  return gendered(person, 'Ông họ', 'Bà họ', 'Ông/bà họ')
 }
 
 function getKinshipTitles(people, parents, viewerId) {
@@ -181,7 +181,7 @@ function getKinshipTitles(people, parents, viewerId) {
     const spouse = [...spouses].find((spouseId) => parents.get(spouseId)?.includes(id))
     if (spouse) {
       const side = gendered(people.get(spouse), 'chồng', 'vợ', 'vợ/chồng')
-      titles.set(id, `${gendered(person, 'Ba', 'Mạ', 'Ba/mạ')} ${side}`)
+      titles.set(id, `${gendered(person, 'Ba', 'Mẹ', 'Ba/mẹ')} ${side}`)
       continue
     }
     const possible = possibleAncestors.get(id)
@@ -206,11 +206,10 @@ function ancestorTitle(depth, gender, side) {
   const branch = side ? ` ${side}` : ''
   const titles = [
     [],
-    ['Ba', 'Mạ', 'Ba/mạ'],
-    [`Ôn${branch}`, `Mệ${branch}`, `Ôn/mệ${branch}`],
-    [`Ông cố${branch} (Tằng tổ)`, `Bà cố${branch} (Tằng tổ)`, `Tằng tổ${branch}`],
-    [`Cao tổ ông${branch}`, `Cao tổ bà${branch}`, `Cao tổ${branch}`],
-    [`Cao cao tổ ông${branch}`, `Cao cao tổ bà${branch}`, `Cao cao tổ${branch}`],
+    ['Ba', 'Mẹ', 'Ba/mẹ'],
+    [`Ông${branch}`, `Bà${branch}`, `Ông/bà${branch}`],
+    [`Ông cố${branch}`, `Bà cố${branch}`, `Ông/bà cố${branch}`],
+    [`Ông sơ${branch} (Cao tổ)`, `Bà sơ${branch} (Cao tổ)`, `Cao tổ${branch}`],
   ]
-  return titles[depth]?.[gender === 'M' ? 0 : gender === 'F' ? 1 : 2] || `Tiên tổ${branch}`
+  return titles[depth]?.[gender === 'M' ? 0 : gender === 'F' ? 1 : 2] || `${depth === 5 ? 'Cao cao tổ' : 'Tiên tổ'}${branch}`
 }
