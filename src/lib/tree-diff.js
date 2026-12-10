@@ -122,6 +122,7 @@ export function computeOperations(prevData, nextData) {
   for (const pair of prevPairs) {
     if (!nextPairs.has(pair)) {
       const [personA, personB] = pair.split('|')
+      if (!nextById.has(personA) || !nextById.has(personB)) continue
       ops.push({ type: 'remove_spouse', personA, personB })
     }
   }

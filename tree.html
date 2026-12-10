@@ -26,8 +26,8 @@
             <span id="save-status" class="tree-status text-secondary small" role="status"></span>
             <button id="kinship-button" type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#kinship-modal" hidden>Cách xưng hô</button>
             <button id="theme-toggle-btn" type="button" class="btn btn-outline-secondary">🌙 Nền tối</button>
-            <button id="add-member-btn" type="button" class="btn btn-outline-primary">+ Thêm thành viên</button>
-            <button id="save-btn" type="button" class="btn btn-primary">Lưu thay đổi</button>
+            <button id="add-member-btn" type="button" class="btn btn-primary">+ Thêm thành viên</button>
+            <button id="retry-tree-save" type="button" class="btn btn-outline-danger" hidden>Thử lưu lại</button>
           </div>
         </div>
         <div id="empty-state" class="card d-none">
@@ -76,23 +76,23 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
           </div>
           <div class="modal-body">
-            <label for="kinship-style" class="form-label">Phong cách</label>
-            <select id="kinship-style" name="style" class="form-select" aria-describedby="kinship-description">
-              <option value="" id="kinship-family-default" hidden>Theo mặc định của gia phả</option>
-              <option value="confucian">Nho giáo</option>
-              <option value="taoist">Đạo giáo</option>
-            </select>
+            <fieldset class="kinship-choices" aria-describedby="kinship-description">
+              <legend class="form-label">Chọn cách xưng hô</legend>
+              <label id="kinship-family-default" hidden><input type="radio" name="style" value="family"> Theo gia phả</label>
+              <label><input type="radio" name="style" value="confucian"> Nho giáo</label>
+              <label><input type="radio" name="style" value="taoist"> Đạo giáo</label>
+            </fieldset>
             <p id="kinship-description" class="form-hint mb-3"></p>
-            <section id="kinship-custom" hidden>
-              <h3 class="mb-1">Cách gọi riêng của gia đình</h3>
-              <p class="text-secondary small">Để trống để dùng cách gọi của phong cách đã chọn. Cách gọi riêng áp dụng cho cả hai phong cách.</p>
+            <details id="kinship-custom" hidden>
+              <summary class="fw-semibold py-2">Chỉnh cách gọi riêng của gia đình</summary>
+              <p class="text-secondary">Để trống để dùng cách gọi có sẵn. Cách gọi riêng áp dụng cho cả hai phong cách.</p>
               <div id="kinship-fields" class="row g-2"></div>
-            </section>
+              <button type="submit" class="btn btn-primary mt-3" id="kinship-save" hidden>Lưu cách gọi riêng</button>
+            </details>
             <p id="kinship-status" class="small mt-3 mb-0" role="status" hidden></p>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-            <button type="submit" class="btn btn-primary" id="kinship-save" hidden>Lưu cho gia phả</button>
           </div>
         </form>
       </div>
@@ -132,10 +132,11 @@
                 <select class="form-select" name="otherParent"></select>
               </label>
             </div>
+            <p id="relative-save-error" class="alert alert-danger mt-3 mb-0" role="alert" hidden></p>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-            <button type="submit" class="btn btn-primary" disabled>Thêm vào cây</button>
+            <button type="submit" class="btn btn-primary" disabled>Lưu thành viên</button>
           </div>
         </form>
       </div>

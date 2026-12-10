@@ -155,7 +155,7 @@
   --tree-link: #7e9087;
   --tree-card: #fffdfa;
   --tree-lacquer: #873c30;
-  --tree-border: #e3ded3;
+  --tree-border: #596459;
   --tree-muted: #5f6e65;
   --tree-focus: #39715a;
   --tree-shadow: #26392c24;
@@ -179,7 +179,7 @@
   --tree-link: #94aea2;
   --tree-card: #2b2923;
   --tree-lacquer: #ffc0a9;
-  --tree-border: #52645b;
+  --tree-border: #a5b5a9;
   --tree-muted: #becfc5;
   --tree-focus: #92c6a9;
   --tree-shadow: #090e0ccc;
@@ -217,8 +217,8 @@
   gap: 12px;
   padding: 12px;
   background: var(--tree-card);
-  border: 1px solid var(--tree-border);
-  border-inline-start: 3px solid var(--tree-accent);
+  border: 3px solid var(--tree-border);
+  border-inline-start: 6px solid var(--tree-accent);
   border-radius: 7px;
   box-shadow: 0 1px 3px var(--tree-shadow);
   color: var(--text-color);
@@ -277,20 +277,21 @@
 }
 
 .tree-person-kin {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .tree-person-name {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 750;
   overflow-wrap: anywhere;
 }
 
 .tree-person-dates {
   margin-top: 4px;
   color: var(--tree-muted);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -399,4 +400,32 @@
 .relative-choices input:disabled + span {
   opacity: .55;
   cursor: default;
+}
+
+.kinship-choices label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 48px;
+  margin-bottom: .5rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: .375rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kinship-choices label:has(:checked) {
+  border-color: var(--tblr-primary);
+  background: var(--tblr-primary-lt);
+}
+
+.kinship-choices input {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+#FamilyChart .f3-history-controls {
+  display: none;
 }

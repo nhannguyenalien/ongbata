@@ -18,7 +18,7 @@ const accessParams = new URLSearchParams()
 if (params.has('vp')) accessParams.set('vp', params.get('vp'))
 const familyNameEl = document.getElementById('family-name')
 const saveStatus = document.getElementById('save-status')
-const saveBtn = document.getElementById('save-btn')
+const retrySave = document.getElementById('retry-tree-save')
 const addMemberBtn = document.getElementById('add-member-btn')
 const themeToggleBtn = document.getElementById('theme-toggle-btn')
 const treeControls = document.getElementById('tree-controls')
@@ -46,6 +46,7 @@ if (!familyId) {
 }
 
 let serverSnapshot = []
+let pendingTreeSave = Promise.resolve(true)
 let f3Chart
 let f3EditTree
 let viewerKey
@@ -57,6 +58,7 @@ const centerButton = document.getElementById('tree-center')
 const kinshipModal = document.getElementById('kinship-modal')
 const kinshipForm = document.getElementById('kinship-form')
 const kinshipStyle = kinshipForm.elements.style
+const kinshipChoices = [...kinshipStyle]
 const kinshipSave = document.getElementById('kinship-save')
 const kinshipStatus = document.getElementById('kinship-status')
 const kinshipFields = document.getElementById('kinship-fields')
@@ -73,18 +75,21 @@ function currentKinshipStyle() {
 }
 
 function describeKinshipStyle() {
-  const style = kinshipStyle.value || familyKinship.style
+  const style = kinshipStyles.includes(kinshipStyle.value) ? kinshipStyle.value : familyKinship.style
   document.getElementById('kinship-description').textContent = style === 'taoist'
-    ? 'Bậc ông bà sơ dùng cách gọi quen thuộc. Các đời xa hiện Tổ tiên kèm số đời. Cửu huyền thất tổ là cách gọi chung trong nghi lễ.'
-    : 'Bậc ông bà sơ hiện Cao tổ phụ, Cao tổ mẫu. Các đời xa hiện Cao cao tổ hoặc Tiên tổ kèm số đời.'
+    ? 'Ví dụ Ông sơ, Bà sơ, Tổ tiên.'
+    : 'Ví dụ Cao tổ phụ, Cao tổ mẫu, Tiên tổ.'
   for (const [key, input] of kinshipInputs) input.placeholder = kinshipLabel(key, style, {})
 }
 
 kinshipModal.addEventListener('show.bs.modal', () => {
+  if (kinshipSave.disabled) return
   kinshipStatus.hidden = true
+  document.getElementById('kinship-custom').open = false
   document.getElementById('kinship-family-default').hidden = canEditKinship
-  kinshipStyle.value = canEditKinship ? familyKinship.style
-    : kinshipStyles.includes(preferredKinshipStyle) ? preferredKinshipStyle : ''
+  const selectedStyle = canEditKinship ? familyKinship.style
+    : kinshipStyles.includes(preferredKinshipStyle) ? preferredKinshipStyle : 'family'
+  kinshipStyle.value = selectedStyle
   if (canEditKinship && !kinshipInputs.size) {
     for (const [key, [defaultLabel]] of Object.entries(kinshipLabels)) {
       const label = document.createElement('label')
@@ -102,13 +107,20 @@ kinshipModal.addEventListener('show.bs.modal', () => {
   describeKinshipStyle()
 })
 
-kinshipStyle.addEventListener('change', () => {
+kinshipForm.addEventListener('change', async (event) => {
+  if (event.target.name !== 'style') return
+  const style = kinshipStyle.value
+  if (canEditKinship) {
+    await saveKinship({ style, labels: familyKinship.labels })
+    kinshipStyle.value = familyKinship.style
+  } else {
+    preferredKinshipStyle = kinshipStyles.includes(style) ? style : null
+    if (preferredKinshipStyle) localStorage.setItem(kinshipPreferenceKey, style)
+    else localStorage.removeItem(kinshipPreferenceKey)
+    kinshipStatus.hidden = true
+    f3Chart?.updateTree({ tree_position: 'inherit', transition_time: 0 })
+  }
   describeKinshipStyle()
-  if (canEditKinship) return
-  preferredKinshipStyle = kinshipStyle.value
-  if (preferredKinshipStyle) localStorage.setItem(kinshipPreferenceKey, preferredKinshipStyle)
-  else localStorage.removeItem(kinshipPreferenceKey)
-  f3Chart?.updateTree({ tree_position: 'inherit', transition_time: 0 })
 })
 
 kinshipForm.addEventListener('submit', async (event) => {
@@ -117,10 +129,15 @@ kinshipForm.addEventListener('submit', async (event) => {
   const labels = Object.fromEntries([...kinshipInputs]
     .map(([key, input]) => [key, input.value.trim()])
     .filter(([, value]) => value))
-  const kinshipSettings = { style: kinshipStyle.value, labels }
-  const fields = [kinshipSave, kinshipStyle, ...kinshipInputs.values()]
+  await saveKinship({ style: familyKinship.style, labels })
+})
+
+async function saveKinship(kinshipSettings) {
+  const fields = [kinshipSave, ...kinshipChoices, ...kinshipInputs.values()]
   for (const field of fields) field.disabled = true
-  kinshipStatus.hidden = true
+  kinshipStatus.hidden = false
+  kinshipStatus.className = 'mt-3 mb-0'
+  kinshipStatus.textContent = 'Đang lưu cách xưng hô…'
   try {
     await apiFetch(`/api/families/${familyId}`, {
       method: 'PATCH',
@@ -128,15 +145,15 @@ kinshipForm.addEventListener('submit', async (event) => {
     })
     familyKinship = kinshipSettings
     f3Chart?.updateTree({ tree_position: 'inherit', transition_time: 0 })
-    Modal.getOrCreateInstance(kinshipModal).hide()
+    kinshipStatus.textContent = 'Đã lưu cách xưng hô.'
+    kinshipStatus.classList.add('text-success')
   } catch (error) {
-    kinshipStatus.textContent = error instanceof ApiError ? error.message : 'Chưa lưu được cách xưng hô.'
-    kinshipStatus.className = 'small mt-3 mb-0 text-danger'
-    kinshipStatus.hidden = false
+    kinshipStatus.textContent = error instanceof ApiError ? error.message : 'Chưa lưu được cách xưng hô. Vui lòng thử lại.'
+    kinshipStatus.classList.add('text-danger')
   } finally {
     for (const field of fields) field.disabled = false
   }
-})
+}
 
 function setViewer(id) {
   viewerId = id
@@ -302,11 +319,11 @@ function setStatus(text, tone) {
 }
 
 function populatePersonSelect(data) {
-  const optionsHtml = data
-    .map((d) => `<option value="${d.id}">${d.data['last name'] || ''} ${d.data['first name'] || ''}</option>`)
-    .join('')
   for (const selector of ['#photo-form select[name="personId"]', '#invite-form select[name="personId"]']) {
-    document.querySelector(selector).innerHTML = optionsHtml
+    const select = document.querySelector(selector)
+    const selectedId = select.value
+    select.replaceChildren(...data.map((person) => new Option(personName(person), person.id)))
+    if (data.some(({ id }) => id === selectedId)) select.value = selectedId
   }
 }
 
@@ -437,6 +454,11 @@ const relativeForm = document.getElementById('relative-form')
 const relativeModal = Modal.getOrCreateInstance(document.getElementById('relative-modal'))
 const relativeDetails = document.getElementById('relative-details')
 const relativeSubmit = relativeForm.querySelector('button[type="submit"]')
+const relativeError = document.getElementById('relative-save-error')
+let savingRelative = false
+relativeForm.closest('.modal').addEventListener('hide.bs.modal', (event) => {
+  if (savingRelative) event.preventDefault()
+})
 const relativeGender = document.getElementById('relative-gender')
 const otherParentField = document.getElementById('relative-other-parent')
 const parentGenders = { father: 'M', mother: 'F' }
@@ -462,6 +484,7 @@ function openRelativeDialog(id, trigger) {
   relativeAnchorId = id
   relativeTrigger = trigger
   relativeForm.reset()
+  relativeError.hidden = true
   relativeForm.elements.firstName.setCustomValidity('')
   relativeDetails.hidden = true
   relativeSubmit.disabled = true
@@ -497,8 +520,9 @@ relativeForm.addEventListener('change', (event) => {
   relativeForm.elements.gender.disabled = relativeGender.hidden
   otherParentField.hidden = role !== 'child'
 })
-relativeForm.addEventListener('submit', (event) => {
+relativeForm.addEventListener('submit', async (event) => {
   event.preventDefault()
+  if (savingRelative) return
   const fields = relativeForm.elements
   const role = fields.relation.value
   const firstName = fields.firstName.value.trim()
@@ -536,10 +560,28 @@ relativeForm.addEventListener('submit', (event) => {
     anchor.rels.parents = [...(anchor.rels.parents || []), person.id]
   }
 
-  f3EditTree.closeForm()
-  f3Chart.updateData([...data, person]).updateMainId(anchor.id).updateTree()
-  f3EditTree.updateHistory()
-  setStatus('Đã thêm vào cây. Bấm Lưu thay đổi để lưu.', 'text-warning')
+  savingRelative = true
+  relativeError.hidden = true
+  const enabledFields = [...fields].filter((field) => !field.disabled)
+  for (const field of enabledFields) field.disabled = true
+  relativeSubmit.textContent = 'Đang lưu…'
+  try {
+    const nextData = [...data, person]
+    await enqueueTreeSave(nextData)
+    retrySave.hidden = true
+    f3EditTree.closeForm()
+    f3Chart.updateData(nextData).updateMainId(anchor.id)
+      .updateTree({ tree_position: 'inherit' })
+    setStatus('Đã lưu thành viên.', 'text-success')
+  } catch (error) {
+    relativeError.textContent = error instanceof ApiError ? error.message : 'Chưa lưu được thành viên. Vui lòng thử lại.'
+    relativeError.hidden = false
+    return
+  } finally {
+    savingRelative = false
+    for (const field of enabledFields) field.disabled = false
+    relativeSubmit.textContent = 'Lưu thành viên'
+  }
   relativeModal.hide()
 })
 relativeForm.closest('.modal').addEventListener('shown.bs.modal', () => {
@@ -667,7 +709,20 @@ async function loadTree() {
         { id: 'bio', type: 'textarea', label: 'Tiểu sử' },
       ])
       .setEditFirst(true)
-      .setOnChange(() => setStatus('Có thay đổi chưa lưu', 'text-warning'))
+      .setOnDelete((person, remove, finish) => {
+        if (!window.confirm(`Bạn có chắc muốn xóa ${personName(person)} khỏi gia phả?`)) return
+        if (person.id === viewerId) {
+          viewerId = null
+          localStorage.removeItem(viewerKey)
+          viewerSearch.value = ''
+          viewerLabel.hidden = true
+          document.getElementById('tree-viewer-field').hidden = false
+          centerButton.disabled = true
+        }
+        remove()
+        finish()
+      })
+      .setOnChange(saveEditorChanges)
     f3EditTree.setEdit()
     // The "Add spouse / son / daughter / father / mother" placeholder cards shown while
     // adding a relative are hardcoded English too, but unlike Cancel/Submit/Male/Female
@@ -722,7 +777,10 @@ const addFirstPersonError = document.getElementById('add-first-person-error')
 
 addFirstPersonForm.addEventListener('submit', async (e) => {
   e.preventDefault()
+  const submit = addFirstPersonForm.querySelector('button[type="submit"]')
+  if (submit.disabled) return
   addFirstPersonError.classList.add('d-none')
+  submit.disabled = true
 
   const formData = new FormData(addFirstPersonForm)
   try {
@@ -740,30 +798,43 @@ addFirstPersonForm.addEventListener('submit', async (e) => {
   } catch (err) {
     addFirstPersonError.textContent = err instanceof ApiError ? err.message : 'Không thêm được người này.'
     addFirstPersonError.classList.remove('d-none')
+  } finally {
+    submit.disabled = false
   }
 })
 
-saveBtn.addEventListener('click', async () => {
-  const nextData = f3EditTree.exportData()
-  const operations = computeOperations(serverSnapshot, nextData)
-
-  if (operations.length === 0) {
-    setStatus('Không có thay đổi.', 'text-secondary')
-    return
-  }
-
-  setStatus('Đang lưu…', 'text-secondary')
-  try {
+function enqueueTreeSave(nextData) {
+  const save = pendingTreeSave.then(async () => {
+    const operations = computeOperations(serverSnapshot, nextData)
+    if (!operations.length) return
     await apiFetch(`/api/families/${familyId}/tree`, {
       method: 'PATCH',
       body: JSON.stringify({ operations }),
     })
-    await loadTree()
-    setStatus('Đã lưu.', 'text-success')
-  } catch (err) {
-    setStatus(err instanceof ApiError ? err.message : 'Lưu thất bại.', 'text-danger')
+    serverSnapshot = structuredClone(nextData)
+    populatePersonSelect(serverSnapshot)
+  })
+  pendingTreeSave = save.then(() => true, () => false)
+  return save
+}
+
+async function saveEditorChanges() {
+  const nextData = f3EditTree.exportData()
+  retrySave.hidden = true
+  setStatus('Đang lưu…')
+  const save = enqueueTreeSave(nextData)
+  const latestSave = pendingTreeSave
+  try {
+    await save
+    if (pendingTreeSave === latestSave) setStatus('Đã lưu thành viên.', 'text-success')
+  } catch (error) {
+    if (pendingTreeSave !== latestSave) return
+    setStatus(error instanceof ApiError ? error.message : 'Chưa lưu được thay đổi.', 'text-danger')
+    retrySave.hidden = false
   }
-})
+}
+
+retrySave.addEventListener('click', saveEditorChanges)
 
 const photoForm = document.getElementById('photo-form')
 const photoError = document.getElementById('photo-error')
@@ -783,6 +854,9 @@ photoForm.addEventListener('submit', async (e) => {
   }
 
   try {
+    if (!await pendingTreeSave && !retrySave.hidden) {
+      throw new Error('Vui lòng lưu lại thay đổi của thành viên trước khi đổi ảnh.')
+    }
     const res = await fetch(`/api/persons/${personId}/photo`, {
       method: 'POST',
       credentials: 'same-origin',

@@ -129,14 +129,13 @@ export const onRequestPatch = withErrorHandling(async (context) => {
   const existing = await sql`select id from persons where family_id = ${familyId}`
   const personIdsInFamily = new Set(existing.map((p) => p.id))
 
-  await sql.transaction((tx) =>
-    body.operations.map((op) => applyOperation(tx, op, familyId, personIdsInFamily))
-  )
-
-  await sql`
-    insert into audit_logs (family_id, user_id, action, entity_type, metadata)
-    values (${familyId}, ${user.id}, 'bulk_update', 'tree', ${JSON.stringify({ opCount: body.operations.length })})
-  `
+  await sql.transaction((tx) => [
+    ...body.operations.map((op) => applyOperation(tx, op, familyId, personIdsInFamily)),
+    tx`
+      insert into audit_logs (family_id, user_id, action, entity_type, metadata)
+      values (${familyId}, ${user.id}, 'bulk_update', 'tree', ${JSON.stringify({ opCount: body.operations.length })})
+    `,
+  ])
 
   return json({ ok: true })
 })
