@@ -2,7 +2,7 @@ import { getDb } from '../../../../lib/db.js'
 import { assembleFamilyChartData, orderPair } from '../../../../lib/tree.js'
 import { authorizeFamilyRead } from '../../../../lib/access.js'
 import { BulkTreeOperationsSchema } from '../../../../lib/validation.js'
-import { withErrorHandling, readJson, json, HttpError, requireFamilyRole } from '../../../../lib/http.js'
+import { withErrorHandling, readJson, json, HttpError, getFamilyRole, requireFamilyRole } from '../../../../lib/http.js'
 import { assertPersonQuota } from '../../../../lib/quota.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
@@ -10,7 +10,7 @@ export const onRequestGet = withErrorHandling(async (context) => {
   const sql = getDb(context)
   const viewPassword = new URL(context.request.url).searchParams.get('vp')
 
-  const familyRows = await sql`select id, name, visibility, view_password_hash from families where id = ${familyId}`
+  const familyRows = await sql`select id, name, visibility, view_password_hash, kinship_settings from families where id = ${familyId}`
   const family = familyRows[0]
   if (!family) return json({ error: 'Không tìm thấy gia phả.' }, { status: 404 })
 
@@ -23,7 +23,10 @@ export const onRequestGet = withErrorHandling(async (context) => {
       ? []
       : await sql`select person_a, person_b, status from spouses where person_a = any(${personIds}) or person_b = any(${personIds})`
 
+  const role = context.data.user ? await getFamilyRole(sql, familyId, context.data.user.id) : null
   return json({
+    kinshipSettings: family.kinship_settings,
+    canEditKinship: role === 'owner',
     family: { id: family.id, name: family.name, visibility: family.visibility },
     viewerPersonId: context.data.user
       ? persons.find((person) => person.linked_user_id === context.data.user.id)?.id ?? null

@@ -8,6 +8,7 @@ import { Modal } from '@tabler/core/dist/js/tabler.esm.js'
 import { mountAppShell } from './lib/shell.js'
 import { apiFetch, ApiError } from './lib/api.js'
 import { layoutTree } from './lib/tree-layout.js'
+import { kinshipLabel, kinshipLabels, kinshipStyles } from '../lib/kinship-settings.js'
 import { getTreeLineage } from './lib/tree-lineage.js'
 import { computeOperations, parseGraveCoordinates } from './lib/tree-diff.js'
 
@@ -52,6 +53,90 @@ let viewerId
 const viewerSearch = document.getElementById('tree-viewer')
 const viewerLabel = document.getElementById('tree-reference')
 const centerButton = document.getElementById('tree-center')
+
+const kinshipModal = document.getElementById('kinship-modal')
+const kinshipForm = document.getElementById('kinship-form')
+const kinshipStyle = kinshipForm.elements.style
+const kinshipSave = document.getElementById('kinship-save')
+const kinshipStatus = document.getElementById('kinship-status')
+const kinshipFields = document.getElementById('kinship-fields')
+const kinshipInputs = new Map()
+const kinshipPreferenceKey = `tree-kinship-style:${familyId}`
+let familyKinship = { style: 'confucian', labels: {} }
+let canEditKinship = false
+let preferredKinshipStyle = localStorage.getItem(kinshipPreferenceKey)
+
+function currentKinshipStyle() {
+  return !canEditKinship && kinshipStyles.includes(preferredKinshipStyle)
+    ? preferredKinshipStyle
+    : familyKinship.style
+}
+
+function describeKinshipStyle() {
+  const style = kinshipStyle.value || familyKinship.style
+  document.getElementById('kinship-description').textContent = style === 'taoist'
+    ? 'Bậc ông bà sơ dùng cách gọi quen thuộc. Các đời xa hiện Tổ tiên kèm số đời. Cửu huyền thất tổ là cách gọi chung trong nghi lễ.'
+    : 'Bậc ông bà sơ hiện Cao tổ phụ, Cao tổ mẫu. Các đời xa hiện Cao cao tổ hoặc Tiên tổ kèm số đời.'
+  for (const [key, input] of kinshipInputs) input.placeholder = kinshipLabel(key, style, {})
+}
+
+kinshipModal.addEventListener('show.bs.modal', () => {
+  kinshipStatus.hidden = true
+  document.getElementById('kinship-family-default').hidden = canEditKinship
+  kinshipStyle.value = canEditKinship ? familyKinship.style
+    : kinshipStyles.includes(preferredKinshipStyle) ? preferredKinshipStyle : ''
+  if (canEditKinship && !kinshipInputs.size) {
+    for (const [key, [defaultLabel]] of Object.entries(kinshipLabels)) {
+      const label = document.createElement('label')
+      label.className = 'col-6 form-label'
+      label.textContent = defaultLabel
+      const input = document.createElement('input')
+      input.className = 'form-control'
+      input.maxLength = 32
+      label.append(input)
+      kinshipFields.append(label)
+      kinshipInputs.set(key, input)
+    }
+  }
+  for (const [key, input] of kinshipInputs) input.value = familyKinship.labels[key] ?? ''
+  describeKinshipStyle()
+})
+
+kinshipStyle.addEventListener('change', () => {
+  describeKinshipStyle()
+  if (canEditKinship) return
+  preferredKinshipStyle = kinshipStyle.value
+  if (preferredKinshipStyle) localStorage.setItem(kinshipPreferenceKey, preferredKinshipStyle)
+  else localStorage.removeItem(kinshipPreferenceKey)
+  f3Chart?.updateTree({ tree_position: 'inherit', transition_time: 0 })
+})
+
+kinshipForm.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (!canEditKinship || kinshipSave.disabled) return
+  const labels = Object.fromEntries([...kinshipInputs]
+    .map(([key, input]) => [key, input.value.trim()])
+    .filter(([, value]) => value))
+  const kinshipSettings = { style: kinshipStyle.value, labels }
+  const fields = [kinshipSave, kinshipStyle, ...kinshipInputs.values()]
+  for (const field of fields) field.disabled = true
+  kinshipStatus.hidden = true
+  try {
+    await apiFetch(`/api/families/${familyId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ kinshipSettings }),
+    })
+    familyKinship = kinshipSettings
+    f3Chart?.updateTree({ tree_position: 'inherit', transition_time: 0 })
+    Modal.getOrCreateInstance(kinshipModal).hide()
+  } catch (error) {
+    kinshipStatus.textContent = error instanceof ApiError ? error.message : 'Chưa lưu được cách xưng hô.'
+    kinshipStatus.className = 'small mt-3 mb-0 text-danger'
+    kinshipStatus.hidden = false
+  } finally {
+    for (const field of fields) field.disabled = false
+  }
+})
 
 function setViewer(id) {
   viewerId = id
@@ -236,7 +321,7 @@ function setupCardActions(f3Card, f3EditTree) {
   f3Chart.setBeforeUpdate((props) => {
     const reference = f3Chart.getMainDatum()
     const people = f3Chart.store.getData()
-    lineage = getTreeLineage(people, viewerId)
+    lineage = getTreeLineage(people, viewerId, { ...familyKinship, style: currentKinshipStyle() })
 
     // The editor uses the library's local relationship view in its special modes.
     if (f3EditTree.isRemovingRelative() || f3EditTree.isAddingRelative()) {
@@ -535,7 +620,12 @@ function setupFormCustomizations(f3EditTree) {
 }
 
 async function loadTree() {
-  const { family, data, viewerPersonId } = await apiFetch(`/api/families/${familyId}/tree?${accessParams}`)
+  const { family, data, viewerPersonId, kinshipSettings, canEditKinship: isOwner } = await apiFetch(`/api/families/${familyId}/tree?${accessParams}`)
+  familyKinship = { style: 'confucian', labels: {}, ...kinshipSettings }
+  canEditKinship = Boolean(isOwner)
+  document.getElementById('kinship-button').hidden = false
+  document.getElementById('kinship-custom').hidden = !canEditKinship
+  kinshipSave.hidden = !canEditKinship
   familyNameEl.textContent = family.name
   serverSnapshot = data
   populatePersonSelect(data)

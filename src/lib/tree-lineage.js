@@ -1,4 +1,6 @@
-export function getTreeLineage(data, referenceId) {
+import { kinshipLabel, kinshipLabels } from '../../lib/kinship-settings.js'
+
+export function getTreeLineage(data, referenceId, { style = 'confucian', labels = {} } = {}) {
   const people = new Map(data.filter((person) =>
     !person.unknown && !person.to_add && !person._new_rel_data
   ).map((person) => [person.id, person]))
@@ -40,7 +42,7 @@ export function getTreeLineage(data, referenceId) {
     if (count) generations.delete(id)
   }
 
-  return { generations, titles: getKinshipTitles(people, parents, referenceId) }
+  return { generations, titles: getKinshipTitles(people, parents, referenceId, (key) => kinshipLabel(key, style, labels)) }
 }
 
 function ancestorDistances(parents, start) {
@@ -101,7 +103,7 @@ function collateralTitle(person, viewer, up, down, parent, side) {
   return gendered(person, 'Ông họ', 'Bà họ', 'Ông/bà họ')
 }
 
-function getKinshipTitles(people, parents, viewerId) {
+function getKinshipTitles(people, parents, viewerId, labelFor) {
   const titles = new Map()
   const viewer = people.get(viewerId)
   if (!viewer) return titles
@@ -138,14 +140,14 @@ function getKinshipTitles(people, parents, viewerId) {
     const gender = people.get(partner).data.gender
     const parentGender = people.get(parent).data.gender
     if (!['M', 'F'].includes(gender) || !['M', 'F'].includes(parentGender) || gender === parentGender) continue
-    const label = ancestorTitle(depth + 1, gender, branchOf(parent, depth + 1)?.side)
+    const label = ancestorTitle(depth + 1, gender, branchOf(parent, depth + 1)?.side, labelFor)
     if (!possibleAncestors.has(partner)) possibleAncestors.set(partner, new Set())
     possibleAncestors.get(partner).add(label)
   }
   for (const [id, person] of people) {
     const depth = ancestors.get(id)
     if (id === viewerId) titles.set(id, 'Bạn')
-    else if (depth !== undefined) titles.set(id, ancestorTitle(depth, person.data.gender, branchOf(id, depth)?.side))
+    else if (depth !== undefined) titles.set(id, ancestorTitle(depth, person.data.gender, branchOf(id, depth)?.side, labelFor))
     else if (spouses.has(id)) {
       titles.set(id, gendered(person, 'Chồng', 'Vợ', 'Vợ/chồng'))
     } else {
@@ -209,19 +211,25 @@ function getKinshipTitles(people, parents, viewerId) {
   for (const id of people.keys()) {
     if (!titles.has(id)) titles.set(id, 'Chưa rõ quan hệ')
   }
+  for (const [id, title] of titles) {
+    if (!ancestors.has(id) && Object.hasOwn(kinshipLabels, title)) titles.set(id, labelFor(title))
+  }
   return titles
 }
 
-function ancestorTitle(depth, gender, side) {
+function ancestorTitle(depth, gender, side, labelFor) {
   const branch = side ? ` ${side}` : ''
   const titles = [
     [],
     ['Ba', 'Mẹ', 'Ba/mẹ'],
-    [`Ông${branch}`, `Bà${branch}`, `Ông/bà${branch}`],
-    [`Ông cố${branch}`, `Bà cố${branch}`, `Ông/bà cố${branch}`],
-    [`Ông sơ${branch} (Cao tổ)`, `Bà sơ${branch} (Cao tổ)`, `Cao tổ${branch}`],
+    ['Ông', 'Bà', 'Ông/bà'],
+    ['Ông cố', 'Bà cố', 'Ông/bà cố'],
+    ['Ông sơ', 'Bà sơ', 'Cao tổ'],
   ]
-  if (depth <= 4) return titles[depth][gender === 'M' ? 0 : gender === 'F' ? 1 : 2]
-  const title = depth === 5 ? 'Cao cao tổ' : 'Tiên tổ'
-  return `${title}${branch} · cách ${depth} đời`
+  if (depth <= 4) {
+    const key = titles[depth][gender === 'M' ? 0 : gender === 'F' ? 1 : 2]
+    const title = Object.hasOwn(kinshipLabels, key) ? labelFor(key) : key
+    return depth === 1 ? title : title + branch
+  }
+  return `${labelFor(depth === 5 ? 'Cao cao tổ' : 'Tiên tổ')}${branch} · cách ${depth} đời`
 }

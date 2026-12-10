@@ -18,7 +18,8 @@ export const onRequestPatch = withErrorHandling(async (context) => {
     update families set
       name = coalesce(${body.name ?? null}, name),
       visibility = coalesce(${body.visibility ?? null}, visibility),
-      view_password_hash = case when ${viewPasswordHash === undefined} then view_password_hash else ${viewPasswordHash} end
+      kinship_settings = coalesce(${body.kinshipSettings ? JSON.stringify(body.kinshipSettings) : null}::jsonb, kinship_settings),
+      view_password_hash = case when ${viewPasswordHash === undefined} then view_password_hash else ${viewPasswordHash ?? null} end
     where id = ${familyId}
     returning id, name, slug, visibility
   `
@@ -26,7 +27,7 @@ export const onRequestPatch = withErrorHandling(async (context) => {
 
   await sql`
     insert into audit_logs (family_id, user_id, action, entity_type, entity_id, metadata)
-    values (${familyId}, ${user.id}, 'update', 'family', ${familyId}, ${JSON.stringify(body)})
+    values (${familyId}, ${user.id}, 'update', 'family', ${familyId}, ${JSON.stringify({ ...body, viewPassword: undefined })})
   `
 
   return json({ family: rows[0] })

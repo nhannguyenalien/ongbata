@@ -24,6 +24,7 @@
               Mời thành viên
             </button>
             <span id="save-status" class="tree-status text-secondary small" role="status"></span>
+            <button id="kinship-button" type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#kinship-modal" hidden>Cách xưng hô</button>
             <button id="theme-toggle-btn" type="button" class="btn btn-outline-secondary">🌙 Nền tối</button>
             <button id="add-member-btn" type="button" class="btn btn-outline-primary">+ Thêm thành viên</button>
             <button id="save-btn" type="button" class="btn btn-primary">Lưu thay đổi</button>
@@ -64,6 +65,36 @@
           </div>
           <div id="FamilyChart" class="f3" aria-label="Sơ đồ gia phả"></div>
         </div>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="kinship-modal" tabindex="-1" aria-labelledby="kinship-title">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="kinship-form">
+          <div class="modal-header">
+            <h2 id="kinship-title" class="modal-title">Cách xưng hô</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <label for="kinship-style" class="form-label">Phong cách</label>
+            <select id="kinship-style" name="style" class="form-select" aria-describedby="kinship-description">
+              <option value="" id="kinship-family-default" hidden>Theo mặc định của gia phả</option>
+              <option value="confucian">Nho giáo</option>
+              <option value="taoist">Đạo giáo</option>
+            </select>
+            <p id="kinship-description" class="form-hint mb-3"></p>
+            <section id="kinship-custom" hidden>
+              <h3 class="mb-1">Cách gọi riêng của gia đình</h3>
+              <p class="text-secondary small">Để trống để dùng cách gọi của phong cách đã chọn. Cách gọi riêng áp dụng cho cả hai phong cách.</p>
+              <div id="kinship-fields" class="row g-2"></div>
+            </section>
+            <p id="kinship-status" class="small mt-3 mb-0" role="status" hidden></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" class="btn btn-primary" id="kinship-save" hidden>Lưu cho gia phả</button>
+          </div>
+        </form>
       </div>
     </div>
 
