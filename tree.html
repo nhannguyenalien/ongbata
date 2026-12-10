@@ -63,6 +63,10 @@
               <button type="button" data-bs-toggle="modal" data-bs-target="#tree-pdf-modal">Tải PDF</button>
             </div>
           </div>
+          <div id="remove-relation-controls" class="alert alert-warning m-3" hidden>
+            <span>Chọn người trên cây để xóa quan hệ.</span>
+            <button id="cancel-remove-relation" type="button" class="btn btn-outline-dark ms-2">Hủy</button>
+          </div>
           <div id="FamilyChart" class="f3" aria-label="Sơ đồ gia phả"></div>
         </div>
       </div>
@@ -99,8 +103,8 @@
     </div>
 
     <div class="modal modal-blur fade" id="relative-modal" tabindex="-1" aria-labelledby="relative-title">
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <form class="modal-content relative-form" id="relative-form">
+      <div class="modal-dialog member-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <form class="modal-content member-form" id="relative-form">
           <div class="modal-header align-items-start">
             <div>
               <h2 class="modal-title" id="relative-title">Thêm người thân</h2>
@@ -139,6 +143,25 @@
             <button type="submit" class="btn btn-primary" disabled>Lưu thành viên</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <div class="modal modal-blur" id="edit-member-modal" tabindex="-1" aria-labelledby="edit-member-title">
+      <div class="modal-dialog member-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content member-form">
+          <div class="modal-header align-items-start">
+            <div>
+              <h2 id="edit-member-title" class="modal-title">Chỉnh sửa thành viên</h2>
+              <p id="edit-member-name" class="mb-0 mt-1 text-secondary"></p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body" id="edit-member-fields"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" form="familyForm" class="btn btn-primary">Lưu thay đổi</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -222,34 +245,36 @@
       </div>
     </div>
 
-    <div class="modal modal-blur fade" id="add-first-person-modal" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered" role="document">
-        <form id="add-first-person-form" class="modal-content">
+    <div class="modal modal-blur fade" id="add-first-person-modal" tabindex="-1" aria-labelledby="add-first-person-title">
+      <div class="modal-dialog member-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <form id="add-first-person-form" class="modal-content member-form">
           <div class="modal-header">
-            <h5 class="modal-title">Thêm người đầu tiên</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <h2 id="add-first-person-title" class="modal-title">Thêm người đầu tiên</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
           </div>
           <div class="modal-body">
             <div id="add-first-person-error" class="alert alert-danger d-none" role="alert"></div>
-            <div class="mb-3">
-              <label class="form-label">Họ</label>
-              <input type="text" name="lastName" class="form-control" placeholder="Nguyễn" />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Tên</label>
-              <input type="text" name="firstName" class="form-control" placeholder="Văn A" required />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Giới tính</label>
-              <select name="gender" class="form-select" required>
-                <option value="M">Nam</option>
-                <option value="F">Nữ</option>
-              </select>
+            <div class="row g-3">
+              <label class="col-sm-6">
+                <span class="form-label">Họ và tên đệm</span>
+                <input type="text" name="lastName" class="form-control" />
+              </label>
+              <label class="col-sm-6">
+                <span class="form-label">Tên</span>
+                <input type="text" name="firstName" class="form-control" required />
+              </label>
+              <label class="col-sm-6">
+                <span class="form-label">Giới tính</span>
+                <select name="gender" class="form-select" required>
+                  <option value="M">Nam</option>
+                  <option value="F">Nữ</option>
+                </select>
+              </label>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Hủy</button>
-            <button type="submit" class="btn btn-primary">Thêm</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu thành viên</button>
           </div>
         </form>
       </div>

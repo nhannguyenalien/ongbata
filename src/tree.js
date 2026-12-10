@@ -591,41 +591,93 @@ relativeForm.closest('.modal').addEventListener('hidden.bs.modal', () => {
   ;(relativeTrigger?.isConnected ? relativeTrigger : addMemberBtn).focus()
 })
 
-const GENDER_LABEL_VI = { M: 'Nam', F: 'Nữ' }
+function setupMemberEditor(editor) {
+  const modalEl = document.getElementById('edit-member-modal')
+  const modal = Modal.getOrCreateInstance(modalEl)
+  const fields = document.getElementById('edit-member-fields')
+  const name = document.getElementById('edit-member-name')
+  const removeControls = document.getElementById('remove-relation-controls')
+  const cancelRemove = document.getElementById('cancel-remove-relation')
+  const search = document.getElementById('tree-search')
+  let returnFocus
 
-// family-chart's edit form is otherwise entirely in English (Cancel/Submit/Delete/
-// Remove Relation/Male/Female) with no label-customization API for any of it — verified
-// by screenshot, not a guess: those strings are baked directly into the library's HTML
-// templates. onFormCreation is the only hook that runs after each (re)render, so this
-// walks the rendered form and both fixes that and adds the photo-upload button (which
-// also needed to move: it was originally prepended above the close/×, reading as part
-// of the panel's header bar rather than a button — moved to sit with Cancel/Submit
-// instead, where a form action is actually expected).
-function setupFormCustomizations(f3EditTree) {
-  f3EditTree.setOnFormCreation(({ cont, form_creator }) => {
-    const cancelBtn = cont.querySelector('.f3-cancel-btn')
-    if (cancelBtn) cancelBtn.textContent = 'Hủy'
-    const submitBtn = cont.querySelector('button[type="submit"]')
-    if (submitBtn) submitBtn.textContent = 'Lưu'
-    const deleteBtn = cont.querySelector('.f3-delete-btn')
-    if (deleteBtn) deleteBtn.textContent = 'Xóa người này'
-    const removeRelBtn = cont.querySelector('.f3-remove-relative-btn')
-    if (removeRelBtn) removeRelBtn.textContent = removeRelBtn.classList.contains('active') ? 'Hủy xóa quan hệ' : 'Xóa mối quan hệ'
-    cont.querySelectorAll('.f3-radio-group label').forEach((label) => {
-      const input = label.querySelector('input[type="radio"]')
-      const vi = GENDER_LABEL_VI[input?.value]
-      if (!vi) return
-      // Match by content ("Male"/"Female"), not position: the template's leading
-      // whitespace before <input> is its own text node too, so grabbing the *first*
-      // text-node child (tried first) replaces that blank node instead and leaves the
-      // real "Male"/"Female" text sitting right after it, unreplaced.
-      const textNode = [...label.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /Male|Female/.test(n.textContent))
-      if (textNode) textNode.textContent = ` ${vi}`
-    })
+  editor.absolute().setFormCont({
+    el: fields,
+    populate(form) {
+      fields.replaceChildren(form)
+      fields.scrollTop = 0
+    },
+    open() {
+      removeControls.hidden = true
+      if (modalEl.classList.contains('show')) return
+      returnFocus = document.activeElement
+      modal.show()
+    },
+    close() {
+      modal.hide()
+    },
+  })
 
-    const coordinates = cont.querySelector('input[name="graveCoordinates"]')
+  modalEl.addEventListener('shown.bs.modal', () => fields.querySelector('input')?.focus())
+  modalEl.addEventListener('hidden.bs.modal', () => {
+    fields.replaceChildren()
+    const focusTarget = !removeControls.hidden ? cancelRemove
+      : returnFocus?.isConnected && returnFocus !== document.body ? returnFocus : search
+    focusTarget.focus()
+  })
+  cancelRemove.addEventListener('click', () => editor.removeRelativeInstance.onCancel())
+
+  function switchModal(open) {
+    modalEl.addEventListener('hidden.bs.modal', open, { once: true })
+    modal.hide()
+  }
+
+  editor.setOnFormCreation(({ cont, form_creator }) => {
+    if (form_creator.removeRelativeActive) {
+      removeControls.hidden = false
+      modal.hide()
+      return
+    }
+    const person = editor.store.getDatum(form_creator.datum_id)
+    name.textContent = person ? personName(person) : ''
+    const form = cont.querySelector('form')
+    const grid = document.createElement('div')
+    grid.className = 'member-edit-grid'
+    const secondary = document.createElement('details')
+    const summary = document.createElement('summary')
+    summary.textContent = 'Thông tin bổ sung'
+    const secondaryGrid = grid.cloneNode()
+    secondary.append(summary, secondaryGrid)
+
+    const fieldOrder = ['last name', 'first name', 'birthday', 'death', 'birthplace', 'deathplace', 'graveCoordinates', 'profession', 'bio']
+    for (const [index, fieldName] of fieldOrder.entries()) {
+      const input = form.elements.namedItem(fieldName)
+      if (!input) continue
+      const field = input.closest('.f3-form-field')
+      input.id = `member-edit-field-${index}`
+      input.removeAttribute('placeholder')
+      field.querySelector('label').htmlFor = input.id
+      if (fieldName === 'birthday' || fieldName === 'death') input.placeholder = 'VD 15/08/1992'
+      if (index < 4) grid.append(field)
+      else secondaryGrid.append(field)
+    }
+
+    const gender = form.querySelector('.f3-radio-group')
+    if (gender) {
+      const fieldset = document.createElement('fieldset')
+      const legend = document.createElement('legend')
+      legend.textContent = 'Giới tính'
+      gender.querySelectorAll('label').forEach((label) => {
+        const input = label.querySelector('input')
+        label.replaceChildren(input, input.value === 'M' ? ' Nam' : ' Nữ')
+      })
+      fieldset.append(legend, gender)
+      grid.insertBefore(fieldset, grid.children[2] || null)
+    }
+
+    const coordinates = form.elements.namedItem('graveCoordinates')
     if (coordinates) {
-      coordinates.placeholder = 'Ví dụ 10.7769, 106.7009'
+      coordinates.placeholder = 'VD 10.7769, 106.7009'
       const hint = document.createElement('small')
       hint.className = 'form-hint'
       hint.id = 'grave-coordinates-hint'
@@ -637,27 +689,46 @@ function setupFormCustomizations(f3EditTree) {
       ))
     }
 
-    if (form_creator.new_rel) return // person doesn't exist yet — nothing to attach a photo to
-    const formButtons = cont.querySelector('.f3-form-buttons')
-    if (!formButtons) return
-    const oldAdd = cont.querySelector('.f3-add-relative-btn')
-    if (oldAdd) {
-      const add = document.createElement('button')
-      add.type = 'button'
-      add.className = 'btn btn-outline-primary btn-sm'
-      add.textContent = '+ Thêm người thân'
-      add.addEventListener('click', () => openRelativeDialog(form_creator.datum_id, add))
-      oldAdd.replaceWith(add)
+    const actions = document.createElement('details')
+    const actionsLabel = document.createElement('summary')
+    actionsLabel.textContent = 'Ảnh và quan hệ'
+    const buttons = document.createElement('div')
+    buttons.className = 'member-edit-actions'
+    actions.append(actionsLabel, buttons)
+    if (!form_creator.new_rel) {
+      addAction('Thêm người thân', () => switchModal(() => openRelativeDialog(form_creator.datum_id, search)))
+      addAction('Đổi ảnh đại diện', () => switchModal(() => {
+        document.querySelector('#photo-form select[name="personId"]').value = form_creator.datum_id
+        Modal.getOrCreateInstance(document.getElementById('photo-modal')).show()
+      }))
+      moveAction('.f3-remove-relative-btn', 'Xóa mối quan hệ')
+      moveAction('.f3-delete-btn', 'Xóa người này', 'btn-outline-danger')
     }
-    const photoBtn = document.createElement('button')
-    photoBtn.type = 'button'
-    photoBtn.className = 'btn btn-outline-secondary btn-sm w-100 mb-2'
-    photoBtn.textContent = '📷 Đổi ảnh đại diện'
-    photoBtn.addEventListener('click', () => {
-      document.querySelector('#photo-form select[name="personId"]').value = form_creator.datum_id
-      Modal.getOrCreateInstance(document.getElementById('photo-modal')).show()
-    })
-    formButtons.before(photoBtn)
+
+    form.prepend(grid)
+    if (secondaryGrid.childElementCount) form.append(secondary)
+    if (buttons.childElementCount) form.append(actions)
+    form.querySelectorAll('.f3-close-btn, .f3-form-buttons, hr').forEach((element) => element.hidden = true)
+    const oldActions = form.querySelector('.f3-edit-btn, .f3-add-relative-btn')?.parentElement
+    if (oldActions) oldActions.hidden = true
+
+    function addAction(label, click) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.addEventListener('click', click)
+      styleAction(button, label, 'btn-outline-secondary')
+    }
+
+    function moveAction(selector, label, style = 'btn-outline-secondary') {
+      const button = form.querySelector(selector)
+      if (button) styleAction(button, label, style)
+    }
+
+    function styleAction(button, label, style) {
+      button.textContent = label
+      button.classList.add('btn', style)
+      buttons.append(button)
+    }
   })
 }
 
@@ -699,7 +770,7 @@ async function loadTree() {
       // <input name="gender"> that fought the radio buttons for the same form value.
       .setFields([
         { id: 'first name', type: 'text', label: 'Tên' },
-        { id: 'last name', type: 'text', label: 'Họ' },
+        { id: 'last name', type: 'text', label: 'Họ và tên đệm' },
         { id: 'birthday', type: 'text', label: 'Ngày sinh' },
         { id: 'death', type: 'text', label: 'Ngày mất (để trống nếu còn sống)' },
         { id: 'birthplace', type: 'text', label: 'Nơi sinh' },
@@ -734,7 +805,7 @@ async function loadTree() {
       son: 'Thêm con trai',
       daughter: 'Thêm con gái',
     })
-    setupFormCustomizations(f3EditTree)
+    setupMemberEditor(f3EditTree)
     setupCardActions(f3Card, f3EditTree)
     centerReference(viewerId)
   } else {
@@ -774,6 +845,9 @@ addMemberBtn.addEventListener('click', () => {
 
 const addFirstPersonForm = document.getElementById('add-first-person-form')
 const addFirstPersonError = document.getElementById('add-first-person-error')
+addFirstPersonForm.closest('.modal').addEventListener('shown.bs.modal', () => {
+  addFirstPersonForm.elements.lastName.focus()
+})
 
 addFirstPersonForm.addEventListener('submit', async (e) => {
   e.preventDefault()
