@@ -170,19 +170,6 @@ function populatePersonSelect(data) {
   }
 }
 
-function appendCardAction(container, label, icon, action) {
-  d3.select(container)
-    .append('button')
-    .attr('type', 'button')
-    .attr('aria-label', label)
-    .attr('title', label)
-    .html(icon)
-    .on('click', (event) => {
-      event.stopPropagation()
-      action()
-    })
-}
-
 const cardSize = { w: 240, h: 78 }
 
 function setupCardActions(f3Card, f3EditTree) {
@@ -223,7 +210,7 @@ function setupCardActions(f3Card, f3EditTree) {
       const index = tree.data.findIndex(({ tid }) => tid === reference.id)
       if (index > 0) tree.data.unshift(...tree.data.splice(index, 1))
     }
-    const padding = 24
+    const padding = 40
     tree.dim = {
       x_off: padding, y_off: padding,
       width: layout.width + 2 * padding, height: layout.height + 2 * padding,
@@ -280,12 +267,17 @@ function setupCardActions(f3Card, f3EditTree) {
 
     if (f3EditTree.isRemovingRelative()) return
 
-    const actions = document.createElement('div')
-    actions.className = 'tree-person-actions'
-    card.append(actions)
-    appendCardAction(actions, 'Thêm người thân', f3.icons.userPlusSvgIcon(), () => {
-      openRelativeDialog(d.data.id, actions.lastElementChild)
+    const addButton = document.createElement('button')
+    addButton.type = 'button'
+    addButton.className = 'tree-person-add'
+    addButton.textContent = '+'
+    addButton.title = 'Thêm người thân'
+    addButton.setAttribute('aria-label', `Thêm người thân cho ${name}`)
+    addButton.addEventListener('click', (event) => {
+      event.stopPropagation()
+      openRelativeDialog(d.data.id, addButton)
     })
+    card.append(addButton)
   })
 
   f3Card.setOnCardClick((e, d) => {

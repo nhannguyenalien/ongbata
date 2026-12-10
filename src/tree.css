@@ -288,38 +288,33 @@
   white-space: nowrap;
 }
 
-.tree-person-actions {
-  flex: 0 0 auto;
-  display: grid;
-  gap: 4px;
-}
-
-.tree-person-actions button {
+.tree-person-add {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--tree-border);
-  border-radius: 8px;
+  border: 1px solid var(--tree-accent);
+  border-radius: 50%;
   background: var(--tree-card);
   color: var(--tree-accent);
+  font: 600 20px/1 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-.tree-person-actions button:hover {
+.tree-person-add:hover {
   background: color-mix(in srgb, var(--tree-accent) 14%, var(--tree-card));
 }
 
-.tree-person-actions button:focus-visible,
+.tree-person-add:focus-visible,
 .tree-view-actions button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
-}
-
-#FamilyChart .tree-person-actions svg {
-  width: 16px;
-  height: 16px;
-  padding: 0;
 }
 
 #FamilyChart .card-new-rel .card-inner,
