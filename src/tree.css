@@ -19,19 +19,6 @@
 }
 
 .tree-actions,
-.tree-hint strong {
-  margin-inline-end: .6rem;
-  color: #68372a;
-}
-
-.tree-hint details {
-  margin-top: .2rem;
-}
-
-.tree-hint details p {
-  margin: .25rem 0 0;
-}
-
 .tree-view-actions {
   display: flex;
   align-items: center;
@@ -72,10 +59,59 @@
   border-bottom: 1px solid #e6e0d5;
 }
 
-.tree-hint {
-  margin: 0;
-  color: #5c665e;
+.tree-reference {
+  flex: 1;
+  min-width: 10rem;
+  color: #555f55;
   font-size: .8125rem;
+  font-weight: 600;
+}
+
+.tree-search {
+  position: relative;
+  flex: 0 1 16rem;
+  width: 100%;
+}
+
+.tree-search input {
+  width: 100%;
+  min-height: 2.125rem;
+  padding: .25rem .65rem;
+  border: 1px solid #d8dfd6;
+  border-radius: .45rem;
+  background: #fff;
+  color: #243c37;
+}
+
+.tree-search-results {
+  position: absolute;
+  inset: calc(100% + .25rem) 0 auto;
+  z-index: 5;
+  border: 1px solid #d8dfd6;
+  border-radius: .45rem;
+  background: #fff;
+  box-shadow: 0 8px 20px #243c3726;
+}
+
+.tree-search-results button,
+.tree-search-results > span {
+  display: block;
+  width: 100%;
+  padding: .45rem .65rem;
+  border: 0;
+  background: transparent;
+  color: #243c37;
+  text-align: left;
+}
+
+.tree-search-results button:hover,
+.tree-search-results button:focus-visible {
+  background: #e7f0ea;
+}
+
+.tree-search-results small {
+  display: block;
+  color: #57685d;
 }
 
 .tree-view-actions {
@@ -100,13 +136,11 @@
 #FamilyChart.f3 {
   --background-color: #f6f3eb;
   --text-color: #283b34;
-  --tree-pattern: #756b541a;
-  --tree-wash: #f8f4eaf0;
-  --tree-edge-wash: #f8f4eabb;
-  --tree-link: #8b9b90;
-  --tree-card: #fff9eb;
+  --tree-wash: #f9f8f2fc;
+  --tree-edge-wash: #f9f8f2e8;
+  --tree-link: #7e9087;
+  --tree-card: #fffdfa;
   --tree-lacquer: #873c30;
-  --tree-gilt: #ba9254;
   --tree-border: #e3ded3;
   --tree-muted: #5f6e65;
   --tree-focus: #39715a;
@@ -118,7 +152,6 @@
   height: 72vh;
   min-height: 350px;
   background:
-    radial-gradient(circle, var(--tree-pattern) .7px, transparent 1px) 0 0 / 20px 20px,
     linear-gradient(90deg, var(--tree-edge-wash), var(--tree-wash) 36% 64%, var(--tree-edge-wash)),
     url('/tree-dragon-phoenix.webp') center / 100% 100% no-repeat var(--background-color);
   color: var(--text-color);
@@ -127,13 +160,11 @@
 #FamilyChart.f3.theme-dark {
   --background-color: #192522;
   --text-color: #f1f4ed;
-  --tree-pattern: #d5c6a317;
   --tree-wash: #192522fc;
   --tree-edge-wash: #192522ef;
   --tree-link: #94aea2;
   --tree-card: #2b2923;
   --tree-lacquer: #ffc0a9;
-  --tree-gilt: #b2905b;
   --tree-border: #52645b;
   --tree-muted: #becfc5;
   --tree-focus: #92c6a9;
@@ -151,8 +182,8 @@
 }
 
 #FamilyChart .tree-spouse-line {
-  stroke: #916843;
-  stroke-dasharray: 5 4;
+  stroke: var(--tree-link);
+  stroke-dasharray: 3 3;
 }
 
 
@@ -169,22 +200,14 @@
 
 #FamilyChart .card-image-rect {
   position: relative;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 8px;
   background: var(--tree-card);
-  border: 1px solid var(--tree-gilt);
+  border: 1px solid var(--tree-border);
+  border-inline-start: 3px solid var(--tree-accent);
   border-radius: 7px;
-  box-shadow: 0 3px 10px var(--tree-shadow);
+  box-shadow: 0 1px 3px var(--tree-shadow);
   color: var(--text-color);
-}
-
-#FamilyChart .card-image-rect:has(.tree-person-heading)::before {
-  position: absolute;
-  inset: 3px;
-  border: 1px solid color-mix(in srgb, var(--tree-gilt) 55%, transparent);
-  border-radius: 4px;
-  content: '';
-  pointer-events: none;
 }
 
 #FamilyChart .card:hover > .card-inner {
@@ -193,22 +216,22 @@
 }
 
 #FamilyChart .card-main .card-inner {
-  outline: 2px solid var(--tree-lacquer);
+  outline: 2px solid var(--tree-focus);
   outline-offset: 2px;
 }
 
 #FamilyChart .card-image-rect > img,
 #FamilyChart .card-image-rect > .person-icon {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
   margin: 0;
   padding: 0;
   border-radius: 50%;
 }
 
 #FamilyChart .person-icon svg {
-  padding: 10px;
+  padding: 7px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--tree-accent) 15%, var(--tree-card));
   color: var(--tree-accent);
@@ -226,15 +249,15 @@
   align-items: center;
   gap: 5px;
   margin-bottom: 4px;
-  color: var(--tree-lacquer);
+  color: var(--tree-muted);
   white-space: nowrap;
 }
 
 .tree-person-generation {
   flex-shrink: 0;
-  border: 1px solid currentColor;
-  border-radius: 2px;
+  border-radius: 4px;
   padding: 2px 4px;
+  background: color-mix(in srgb, var(--tree-accent) 12%, var(--tree-card));
   font-size: 10px;
   font-weight: 700;
 }
@@ -247,8 +270,7 @@
 }
 
 .tree-person-name {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   overflow: hidden;
   display: -webkit-box;
@@ -258,7 +280,7 @@
 }
 
 .tree-person-dates {
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--tree-muted);
   font-size: 12px;
   overflow: hidden;
@@ -321,7 +343,7 @@
 
 @media (max-width: 600px) {
   #FamilyChart.f3 {
-    background-size: 20px 20px, 100% 100%, 100% auto;
+    background-size: 100% 100%, 100% auto;
   }
 }
 

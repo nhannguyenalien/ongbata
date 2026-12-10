@@ -40,17 +40,15 @@
         </div>
         <div class="card tree-panel">
           <div id="tree-controls" class="tree-workspace-bar d-none">
-            <div class="tree-hint">
-              <strong id="tree-reference"></strong>
-              <span>Chọn một thẻ để đổi mốc xưng hô</span>
-              <details>
-                <summary>Cách tính đời</summary>
-                <p>Đời 1 bắt đầu từ người đầu tiên có ghi chép của mỗi nhánh. Thủy tổ là người khai sáng dòng họ.</p>
-              </details>
+            <div class="tree-search">
+              <input id="tree-search" type="search" placeholder="Tìm thành viên…" aria-label="Tìm thành viên" aria-controls="tree-search-results" autocomplete="off">
+              <div id="tree-search-results" class="tree-search-results" hidden></div>
             </div>
+            <strong id="tree-reference" class="tree-reference"></strong>
             <div class="tree-view-actions" role="group" aria-label="Điều khiển sơ đồ">
               <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ">−</button>
               <button id="tree-zoom-in" type="button" aria-label="Phóng to">+</button>
+              <button id="tree-center" type="button">Về mốc</button>
               <button id="tree-fit" type="button">Vừa khung</button>
               <button type="button" data-bs-toggle="modal" data-bs-target="#tree-pdf-modal">Tải PDF</button>
             </div>

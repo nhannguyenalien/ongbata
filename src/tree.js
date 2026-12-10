@@ -58,6 +58,70 @@ document.getElementById('tree-fit').addEventListener('click', () => {
   f3Chart?.updateTree({ tree_position: 'fit', transition_time: 0 })
 })
 
+function centerReference() {
+  f3Chart?.updateTree({ initial: false, tree_position: 'main_to_middle', transition_time: 0 })
+}
+document.getElementById('tree-center').addEventListener('click', centerReference)
+
+const search = document.getElementById('tree-search')
+const results = document.getElementById('tree-search-results')
+function searchKey(value) {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
+}
+
+function renderSearchResults() {
+  const query = searchKey(search.value.trim())
+  results.replaceChildren()
+  results.hidden = !query
+  if (!query) return
+
+  const matches = (f3Chart?.store.getData() || []).filter((person) => searchKey(personName(person)).includes(query))
+  for (const person of matches.slice(0, 8)) {
+    const result = document.createElement('button')
+    result.type = 'button'
+    result.textContent = personName(person)
+    const life = [person.data.birthday, person.data.death].filter(Boolean).join(' – ')
+    if (life) {
+      const dates = document.createElement('small')
+      dates.textContent = life
+      result.append(dates)
+    }
+    result.addEventListener('click', () => {
+      f3EditTree.closeForm()
+      f3Chart.updateMainId(person.id)
+      centerReference()
+      search.value = ''
+      results.hidden = true
+      search.focus()
+    })
+    results.append(result)
+  }
+  if (!matches.length) {
+    const message = document.createElement('span')
+    message.textContent = 'Không tìm thấy thành viên'
+    results.append(message)
+  }
+}
+
+search.addEventListener('focus', renderSearchResults)
+search.addEventListener('input', renderSearchResults)
+search.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !results.hidden) results.querySelector('button')?.click()
+  if (event.key === 'ArrowDown' && !results.hidden) {
+    event.preventDefault()
+    results.querySelector('button')?.focus()
+  }
+})
+search.parentElement.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    search.focus()
+    results.hidden = true
+  }
+})
+search.parentElement.addEventListener('focusout', (event) => {
+  if (!search.parentElement.contains(event.relatedTarget)) results.hidden = true
+})
+
 const pdfForm = document.getElementById('tree-pdf-form')
 const pdfModal = document.getElementById('tree-pdf-modal')
 const pdfStatus = document.getElementById('tree-pdf-status')
@@ -119,7 +183,7 @@ function appendCardAction(container, label, icon, action) {
     })
 }
 
-const cardSize = { w: 292, h: 108 }
+const cardSize = { w: 240, h: 78 }
 
 function setupCardActions(f3Card, f3EditTree) {
   const referenceLabel = document.getElementById('tree-reference')
@@ -132,7 +196,7 @@ function setupCardActions(f3Card, f3EditTree) {
     const reference = f3Chart.getMainDatum()
     const people = f3Chart.store.getData()
     lineage = getTreeLineage(people, reference.id)
-    referenceLabel.textContent = `Xưng hô theo ${personName(reference)}`
+    referenceLabel.textContent = `Mốc xưng hô · ${personName(reference)}`
 
     // The editor uses the library's local relationship view in its special modes.
     if (f3EditTree.isRemovingRelative() || f3EditTree.isAddingRelative()) {
@@ -142,7 +206,7 @@ function setupCardActions(f3Card, f3EditTree) {
     props.tree_position ??= 'inherit'
     const relationships = JSON.stringify(people.map(({ id, rels }) => [id, rels.parents, rels.spouses]))
     if (relationships !== previousRelationships) {
-      layout = layoutTree(people, { cardWidth: cardSize.w, cardHeight: cardSize.h, spouseGap: 50 })
+      layout = layoutTree(people, { cardWidth: cardSize.w, cardHeight: cardSize.h, spouseGap: 38 })
       previousRelationships = relationships
     }
 
@@ -155,6 +219,10 @@ function setupCardActions(f3Card, f3EditTree) {
         x: x + cardSize.w / 2, y: y + cardSize.h / 2,
       }
     })
+    if (props.tree_position === 'main_to_middle') {
+      const index = tree.data.findIndex(({ tid }) => tid === reference.id)
+      if (index > 0) tree.data.unshift(...tree.data.splice(index, 1))
+    }
     const padding = 24
     tree.dim = {
       x_off: padding, y_off: padding,
@@ -165,7 +233,7 @@ function setupCardActions(f3Card, f3EditTree) {
       .join('path')
       .attr('class', ({ spouse }) => spouse ? 'tree-relationship tree-spouse-line' : 'tree-relationship')
       .attr('fill', 'none')
-      .attr('stroke-width', 2)
+      .attr('stroke-width', 1.5)
       .attr('stroke-linecap', 'round')
       .attr('stroke-linejoin', 'round')
       .attr('d', ({ points }) => drawLine(points))
@@ -215,9 +283,6 @@ function setupCardActions(f3Card, f3EditTree) {
     const actions = document.createElement('div')
     actions.className = 'tree-person-actions'
     card.append(actions)
-    appendCardAction(actions, 'Sửa thông tin', f3.icons.userEditSvgIcon(), () => {
-      f3EditTree.open(d.data)
-    })
     appendCardAction(actions, 'Thêm người thân', f3.icons.userPlusSvgIcon(), () => {
       openRelativeDialog(d.data.id, actions.lastElementChild)
     })
@@ -470,7 +535,7 @@ async function loadTree() {
     })
     setupFormCustomizations(f3EditTree)
     setupCardActions(f3Card, f3EditTree)
-    f3Chart.updateTree({ initial: true, transition_time: 0 })
+    centerReference()
   } else {
     f3Chart.updateData(structuredClone(data))
     f3Chart.updateTree()
