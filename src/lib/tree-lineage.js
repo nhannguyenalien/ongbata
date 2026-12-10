@@ -85,14 +85,19 @@ function collateralTitle(person, viewer, up, down, parent, side) {
   if (down === 1 && up === 2) {
     if (side === 'nội') {
       const age = parent && ageOrder(person, parent)
-      return gendered(person, age < 0 ? 'Bác' : age > 0 ? 'Chú' : 'Bác/chú', 'O', 'Bác/chú/o')
+      const maleTitle = age < 0 ? 'Bác' : age > 0 ? 'Chú' : 'Anh em trai của ba'
+      return gendered(person, maleTitle, 'Cô', 'Anh chị em của ba')
     }
-    if (side === 'ngoại') return gendered(person, 'Cậu', 'Dì', 'Cậu/dì')
-    return gendered(person, 'Bác/chú/cậu', 'O/dì', 'Bác/chú/o/cậu/dì')
+    if (side === 'ngoại') return gendered(person, 'Cậu', 'Dì', 'Anh chị em của mẹ')
+    return 'Anh chị em của ba hoặc mẹ'
   }
   if (up === 1 && down === 2) return 'Cháu'
   if (up < down) return 'Cháu họ'
-  if (up - down === 1) return 'Bác/chú/cô/cậu/dì họ'
+  if (up - down === 1) {
+    if (side === 'nội') return gendered(person, 'Họ nội · vai ba', 'Cô họ bên nội', 'Họ nội · vai ba')
+    if (side === 'ngoại') return gendered(person, 'Cậu họ bên ngoại', 'Dì họ bên ngoại', 'Họ ngoại · vai mẹ')
+    return 'Họ hàng ngang vai ba mẹ'
+  }
   return gendered(person, 'Ông họ', 'Bà họ', 'Ông/bà họ')
 }
 
@@ -156,12 +161,16 @@ function getKinshipTitles(people, parents, viewerId) {
       for (const [ancestor, up] of ancestors) {
         const down = theirAncestors.get(ancestor)
         if (down === undefined) continue
-        if (up === 2 && down === 1) {
+        const distance = up + down
+        if (!closest || distance < closest.up + closest.down) {
+          closest = { up, down }
+          relatedParents.clear()
+        }
+        if (distance === closest.up + closest.down) {
           for (const branch of branches) {
-            if (branch.ancestors.get(ancestor) === 1) relatedParents.add(branch)
+            if (branch.ancestors.get(ancestor) === up - 1) relatedParents.add(branch)
           }
         }
-        if (!closest || up + down < closest.up + closest.down) closest = { up, down }
       }
       const [branch] = relatedParents.size === 1 ? relatedParents : []
       if (closest) titles.set(id, collateralTitle(person, viewer, closest.up, closest.down, branch?.parent, branch?.side))
@@ -169,9 +178,8 @@ function getKinshipTitles(people, parents, viewerId) {
   }
 
   const inLawTitles = {
-    Bác: 'Bác',
     Chú: 'Thím',
-    O: 'Dượng',
+    Cô: 'Dượng',
     Cậu: 'Mợ',
     Dì: 'Dượng',
   }
@@ -193,6 +201,8 @@ function getKinshipTitles(people, parents, viewerId) {
     if (partners.length === 1) {
       const title = directTitles.get(partners[0])
       if (title.startsWith('Con')) titles.set(id, gendered(person, 'Con rể', 'Con dâu', 'Dâu/rể'))
+      else if (title === 'Bác') titles.set(id, gendered(person, 'Bác', 'Bác gái', 'Bác'))
+      else if (title === 'Anh em trai của ba') titles.set(id, 'Vợ hoặc chồng của anh em trai của ba')
       else if (inLawTitles[title]) titles.set(id, inLawTitles[title])
     }
   }
@@ -211,5 +221,7 @@ function ancestorTitle(depth, gender, side) {
     [`Ông cố${branch}`, `Bà cố${branch}`, `Ông/bà cố${branch}`],
     [`Ông sơ${branch} (Cao tổ)`, `Bà sơ${branch} (Cao tổ)`, `Cao tổ${branch}`],
   ]
-  return titles[depth]?.[gender === 'M' ? 0 : gender === 'F' ? 1 : 2] || `${depth === 5 ? 'Cao cao tổ' : 'Tiên tổ'}${branch}`
+  if (depth <= 4) return titles[depth][gender === 'M' ? 0 : gender === 'F' ? 1 : 2]
+  const title = depth === 5 ? 'Cao cao tổ' : 'Tiên tổ'
+  return `${title}${branch} · cách ${depth} đời`
 }
