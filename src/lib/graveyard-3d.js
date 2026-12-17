@@ -215,14 +215,12 @@ function buildScene(scene, { inscription, rows, kind, slotCount }, redraw) {
   }
 
   box(170, .4, 170, 0, -.62, 0, lawn, false)
-  let rebuildTempleAltar = null
   let altarUrnPosition = null
   if (kind === 'temple') {
     const templeRes = buildTemple({
       scene, box, place, sign, molding, roof, urn, reliefPanel, stone, trim, earth,
       slate, wood, red, tile, bronze, obstacles, grass, plaques, urnTargets, inscription, slotCount,
     })
-    rebuildTempleAltar = templeRes?.rebuildTempleAltar || null
     altarUrnPosition = templeRes?.altarUrnPosition || null
   } else if (kind === 'standard-plot') {
     const res = buildStandardPlot({
@@ -315,7 +313,7 @@ function buildScene(scene, { inscription, rows, kind, slotCount }, redraw) {
       canopy.rotation.y = angle
     }
   })
-  return { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, rebuildTempleAltar, extraDepth }
+  return { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, extraDepth }
 }
 
 export function mountGraveyard(container, content, model, initialGrave, graveMembers) {
@@ -625,7 +623,7 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     if (msgInput) msgInput.value = ''
     submitBtn.disabled = false
   })
-  const { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, rebuildTempleAltar, extraDepth } = buildScene(scene, model, render)
+  const { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, extraDepth } = buildScene(scene, model, render)
   const isClanPlot = model.kind === 'clan-plot'
   const isTemple = model.kind === 'temple'
   const isStandardPlot = model.kind === 'standard-plot'
@@ -1150,48 +1148,12 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     return member ? `${genTag}${number} · ${member.name}` : number
   }
 
-  function syncAllPlaquesAndFinder() {
-    const prevSelected = finder.value
-    while (finder.options.length > 1) finder.remove(1)
-    for (const plaque of plaques) {
-      const { graveId } = plaque.userData
-      paintPlaque(plaque, graveId, graveMembers?.links[graveId])
-      finder.add(new Option(labelGrave(graveId), graveId))
-    }
-    if (prevSelected && [...finder.options].some((o) => o.value === prevSelected)) {
-      finder.value = prevSelected
-    }
+  for (const plaque of plaques) {
+    const { graveId } = plaque.userData
+    paintPlaque(plaque, graveId, graveMembers?.links[graveId])
+    finder.add(new Option(labelGrave(graveId), graveId))
   }
-
-  syncAllPlaquesAndFinder()
-
-  // Coalesce burst updates (e.g. initial load emitting 24+ onChange calls + onRoster in one tick)
-  // into a SINGLE rebuild + repaint so WebGL never stalls or loses context.
-  let templeRebuildQueued = false
-  function scheduleTempleRebuild(pendingGrave = null) {
-    if (templeRebuildQueued) return
-    templeRebuildQueued = true
-    queueMicrotask(() => {
-      templeRebuildQueued = false
-      if (!isTemple || !rebuildTempleAltar) return
-      rebuildTempleAltar(graveMembers?.links || null)
-      syncAllPlaquesAndFinder()
-      if (pendingGrave != null && finder.value === String(pendingGrave)) showGrave(pendingGrave)
-      render()
-    })
-  }
-
-  if (isTemple && rebuildTempleAltar && graveMembers?.onRoster) {
-    graveMembers.onRoster(() => {
-      scheduleTempleRebuild()
-    })
-  }
-
   graveMembers?.onChange((grave) => {
-    if (isTemple && rebuildTempleAltar) {
-      scheduleTempleRebuild(grave)
-      return
-    }
     const plaque = plaques.find(({ userData }) => userData.graveId === grave)
     if (plaque) paintPlaque(plaque, grave, graveMembers.links[grave])
     const option = [...finder.options].find(({ value }) => value === String(grave))

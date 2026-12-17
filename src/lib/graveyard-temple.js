@@ -379,12 +379,26 @@ export function buildTemple({
   // Block walking into the altar & offering table
   obstacles.push([-altarWidth / 2 - 0.15, altarWidth / 2 + 0.15, altarCenterZ - altarDepth / 2 - 0.1, offeringZ + offeringD / 2 + 0.15])
 
-  // Dynamic Generation-Per-Tier Altar Group (Mỗi đời là 1 tầng riêng biệt)
-  const altarTabletsGroup = new THREE.Group()
-  scene.add(altarTabletsGroup)
+  // Static Stepped Confucian Altar Tiers (100% stable WebGL, zero dynamic mesh rebuild):
+  // Đời 1 (top tier) has the LARGEST ancestral tablets; lower generations get progressively SMALLER.
+  // Each back tier rises higher than the full height of the front tier's tablets -> zero occlusion.
+  const targetSlots = Math.max(20, Number(slotCount) || 24)
+  const tierDefs = targetSlots <= 24
+    ? [
+        { label: 'ĐỜI 1', cols: 2, scale: 1.22 },
+        { label: 'ĐỜI 2', cols: 8, scale: 0.92 },
+        { label: 'ĐỜI 3', cols: 14, scale: 0.72 },
+      ]
+    : [
+        { label: 'ĐỜI 1', cols: 2, scale: 1.15 },
+        { label: 'ĐỜI 2', cols: 8, scale: 0.88 },
+        { label: 'ĐỜI 3', cols: 12, scale: 0.72 },
+        { label: 'ĐỜI 4', cols: Math.min(16, Math.max(12, targetSlots - 22)), scale: 0.6 },
+      ]
+
   const defaultTabletMat = new THREE.MeshStandardMaterial({ color: 0x3b1212, roughness: 0.45 })
 
-  function makeGenLabelPlane(text, width = 0.86, height = 0.18) {
+  function makeGenLabelPlane(text, width = 0.76, height = 0.17) {
     const c = document.createElement('canvas')
     c.width = 256
     c.height = 64
@@ -407,7 +421,7 @@ export function buildTemple({
     )
   }
 
-  // Generate center-out column indices (Chính trung -> Tả Chiêu -> Hữu Mục)
+  // Center-out column order (Chính trung -> Tả Chiêu -> Hữu Mục)
   function centerOutOrder(count) {
     const mid = (count - 1) / 2
     return Array.from({ length: count }, (_, idx) => idx).sort((a, b) => {
@@ -418,161 +432,60 @@ export function buildTemple({
     })
   }
 
-  function addBoxToAltar(w, h, d, x, y, z, mat) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
-    m.position.set(x, y, z)
-    m.castShadow = true
-    m.receiveShadow = true
-    altarTabletsGroup.add(m)
-    return m
+  const tierCount = tierDefs.length
+  // Compute cumulative rise from front tier (rise = 0) up to Đời 1 (top tier)
+  // so each back tier sits strictly ABOVE the top of the front tier's tablets.
+  const tierRises = new Array(tierCount).fill(0)
+  for (let t = tierCount - 2; t >= 0; t--) {
+    const frontTabletH = 0.8 * tierDefs[t + 1].scale
+    tierRises[t] = tierRises[t + 1] + frontTabletH + 0.14
   }
+  const tierStepZ = tierCount > 1 ? (altarDepth - 0.56) / (tierCount - 1) : 0
+  const backTierZ = altarCenterZ - altarDepth / 2 + 0.32
 
-  /**
-   * Rebuilds the stepped Confucian tiers & tablets so EACH generation sits on its own exclusive tier:
-   * - Tier 0 (highest, back): Đời 1 (Thủy Tổ)
-   * - Tier 1: Đời 2
-   * - Tier 2: Đời 3 ...
-   */
-  function rebuildTempleAltar(links = null) {
-    // Properly remove and dispose old meshes in altarTabletsGroup (deduplicating shared geometries)
-    const disposedGeos = new Set()
-    const disposedMats = new Set()
-    while (altarTabletsGroup.children.length > 0) {
-      const child = altarTabletsGroup.children[0]
-      altarTabletsGroup.remove(child)
-      if (child.geometry && !disposedGeos.has(child.geometry)) {
-        disposedGeos.add(child.geometry)
-        child.geometry.dispose()
-      }
-      if (
-        child.material &&
-        !disposedMats.has(child.material) &&
-        child.material !== darkWood &&
-        child.material !== lacquerRed &&
-        child.material !== goldTrim &&
-        child.material !== defaultTabletMat
-      ) {
-        disposedMats.add(child.material)
-        child.material.map?.dispose?.()
-        child.material.dispose?.()
-      }
-    }
-    plaques.length = 0
+  let slotId = 0
+  for (let t = 0; t < tierCount; t++) {
+    const { label, cols, scale: s } = tierDefs[t]
+    const rise = tierRises[t]
+    const rowZ = backTierZ + t * tierStepZ
+    const stepWidth = altarWidth - 0.24 - (tierCount - 1 - t) * 0.14
+    const stepDepth = Math.min(0.62, Math.max(0.38, tierStepZ + 0.06))
 
-    // Group slots strictly by generation
-    const tiers = [] // [{ label: 'ĐỜI 1', slotIds: [1, 2] }, ...]
-    const assignedEntries = links
-      ? Object.entries(links)
-          .map(([grave, member]) => ({ graveId: Number(grave), member }))
-          .filter((item) => item.member)
-      : []
-
-    if (assignedEntries.length > 0) {
-      const byGen = new Map()
-      for (const item of assignedEntries) {
-        const g = item.member.generation && item.member.generation < 90 ? Number(item.member.generation) : 99
-        if (!byGen.has(g)) byGen.set(g, [])
-        byGen.get(g).push(item.graveId)
-      }
-      const sortedGens = [...byGen.keys()].sort((a, b) => a - b)
-      for (const g of sortedGens) {
-        const ids = byGen.get(g).sort((a, b) => a - b)
-        tiers.push({
-          label: g < 90 ? `ĐỜI ${g}` : 'CÁC VỊ KHÁC',
-          slotIds: ids,
-        })
-      }
-    } else {
-      // Clean default Confucian 3-generation layout before family members finish loading
-      const total = Math.max(16, Math.min(24, Number(slotCount) || 24))
-      const g1 = [1, 2]
-      const g2Count = Math.min(6, Math.max(4, Math.floor((total - 2) * 0.4)))
-      const g2 = Array.from({ length: g2Count }, (_, i) => i + 3)
-      const g3 = Array.from({ length: Math.max(4, total - 2 - g2Count) }, (_, i) => i + 3 + g2Count)
-      tiers.push({ label: 'ĐỜI 1', slotIds: g1 })
-      tiers.push({ label: 'ĐỜI 2', slotIds: g2 })
-      tiers.push({ label: 'ĐỜI 3', slotIds: g3 })
-    }
-
-    const tierCount = tiers.length
-    const maxCols = Math.max(...tiers.map((t) => t.slotIds.length), 1)
-
-    // Keep total height strictly below tie beam (5.05m) while guaranteeing tierStepY > fullTabletHeight (zero occlusion)
-    const maxVerticalBudget = 2.65 // from altarTopY (1.89) up to ~4.54m
-    const baseScaleByCols = maxCols <= 8 ? 0.94 : maxCols <= 11 ? 0.82 : maxCols <= 14 ? 0.72 : 0.62
-    const maxScaleByTiers = tierCount <= 3 ? 0.94 : tierCount === 4 ? 0.76 : tierCount === 5 ? 0.62 : 0.52
-    const tabletScale = Math.min(baseScaleByCols, maxScaleByTiers)
-    const fullTabletHeight = 0.78 * tabletScale
-
-    const desiredStepY = fullTabletHeight + 0.1
-    const maxStepY = tierCount > 1 ? (maxVerticalBudget - fullTabletHeight) / (tierCount - 1) : 0
-    const tierStepY = tierCount > 1 ? Math.max(fullTabletHeight + 0.04, Math.min(desiredStepY, maxStepY)) : 0
-    const tierStepZ = tierCount > 1 ? (altarDepth - 0.52) / (tierCount - 1) : 0
-    const backTierZ = tierCount > 1 ? altarCenterZ - altarDepth / 2 + 0.3 : altarCenterZ
-
-    const tabletGeo = new THREE.PlaneGeometry(0.46 * tabletScale, 0.72 * tabletScale)
-
-    for (let t = 0; t < tierCount; t++) {
-      const tier = tiers[t]
-      const rise = (tierCount - 1 - t) * tierStepY
-      const rowZ = backTierZ + t * tierStepZ
-      const stepWidth = altarWidth - 0.24 - (tierCount - 1 - t) * 0.14
-      const stepDepth = Math.min(0.6, Math.max(0.36, tierStepZ + 0.06))
-
-      // Solid stepped Confucian wooden riser for elevated tiers
-      if (rise > 0.01) {
-        addBoxToAltar(stepWidth, rise, stepDepth, 0, altarTopY + 0.09 + rise / 2, rowZ, darkWood)
-        addBoxToAltar(stepWidth + 0.04, 0.045, 0.05, 0, altarTopY + 0.09 + rise, rowZ + stepDepth / 2, goldTrim)
-      }
-
-      // Generation marker plaque on the left & right front edge of each tier
+    if (rise > 0.01) {
+      box(stepWidth, rise, stepDepth, 0, altarTopY + 0.09 + rise / 2, rowZ, darkWood)
+      box(stepWidth + 0.04, 0.045, 0.05, 0, altarTopY + 0.09 + rise, rowZ + stepDepth / 2, goldTrim)
       const labelY = altarTopY + 0.09 + rise - Math.min(0.14, rise * 0.35)
-      if (rise >= 0.16) {
-        const leftLabel = makeGenLabelPlane(tier.label, 0.76, 0.17)
-        leftLabel.position.set(-stepWidth / 2 + 0.55, labelY, rowZ + stepDepth / 2 + 0.032)
-        const rightLabel = makeGenLabelPlane(tier.label, 0.76, 0.17)
-        rightLabel.position.set(stepWidth / 2 - 0.55, labelY, rowZ + stepDepth / 2 + 0.032)
-        altarTabletsGroup.add(leftLabel, rightLabel)
-      } else {
-        // Front-most tier generation plaque on the front face of the altar top trim
-        const frontLabel = makeGenLabelPlane(tier.label, 0.76, 0.17)
-        frontLabel.position.set(-stepWidth / 2 + 0.55, altarTopY - 0.05, altarCenterZ + altarDepth / 2 + 0.085)
-        altarTabletsGroup.add(frontLabel)
-      }
-
-      // Place this generation's tablets centered cleanly on its exclusive tier (Chính trung -> Tả Chiêu -> Hữu Mục)
-      const count = tier.slotIds.length
-      const rowY = altarTopY + 0.09 + rise + 0.425 * tabletScale
-      const maxUsableW = stepWidth - 1.3
-      const idealGap = Math.max(0.68 * tabletScale, Math.min(1.05 * tabletScale, maxUsableW / Math.max(1, count)))
-      const spanW = count > 1 ? Math.min(maxUsableW, (count - 1) * idealGap) : 0
-      const order = centerOutOrder(count)
-
-      for (let i = 0; i < count; i++) {
-        const colIdx = order[i]
-        const tx = count === 1 ? 0 : (colIdx / (count - 1) - 0.5) * spanW
-        const slotId = tier.slotIds[i]
-        const s = tabletScale
-
-        addBoxToAltar(0.56 * s, 0.085 * s, 0.22 * s, tx, rowY - 0.385 * s, rowZ - 0.02, darkWood)
-        addBoxToAltar(0.52 * s, 0.78 * s, 0.06, tx, rowY, rowZ - 0.035, lacquerRed)
-        addBoxToAltar(0.56 * s, 0.055 * s, 0.08, tx, rowY + 0.405 * s, rowZ - 0.035, goldTrim)
-
-        const plaque = new THREE.Mesh(tabletGeo, defaultTabletMat)
-        plaque.position.set(tx, rowY, rowZ + 0.006)
-        plaque.userData.graveId = slotId
-        plaque.userData.isTempleTablet = true
-        plaque.userData.generationLabel = tier.label
-        altarTabletsGroup.add(plaque)
-        plaques.push(plaque)
-      }
+      const leftLabel = makeGenLabelPlane(label)
+      leftLabel.position.set(-stepWidth / 2 + 0.55, labelY, rowZ + stepDepth / 2 + 0.032)
+      const rightLabel = makeGenLabelPlane(label)
+      rightLabel.position.set(stepWidth / 2 - 0.55, labelY, rowZ + stepDepth / 2 + 0.032)
+      scene.add(leftLabel, rightLabel)
+    } else {
+      const frontLabel = makeGenLabelPlane(label)
+      frontLabel.position.set(-stepWidth / 2 + 0.55, altarTopY - 0.05, altarCenterZ + altarDepth / 2 + 0.085)
+      scene.add(frontLabel)
     }
 
-    return plaques
-  }
+    const rowY = altarTopY + 0.09 + rise + 0.425 * s
+    const maxUsableW = stepWidth - 1.25
+    const idealGap = Math.max(0.62 * s, Math.min(1.25 * s, maxUsableW / Math.max(1, cols)))
+    const spanW = cols > 1 ? Math.min(maxUsableW, (cols - 1) * idealGap) : 0
+    const tabletGeo = new THREE.PlaneGeometry(0.46 * s, 0.72 * s)
+    const order = centerOutOrder(cols)
 
-  // Initial default render before roster arrives
-  rebuildTempleAltar(null)
+    for (let i = 0; i < cols; i++) {
+      const colIdx = order[i]
+      const tx = cols === 1 ? 0 : (colIdx / (cols - 1) - 0.5) * spanW
+      box(0.56 * s, 0.085 * s, 0.22 * s, tx, rowY - 0.385 * s, rowZ - 0.02, darkWood)
+      box(0.52 * s, 0.78 * s, 0.06, tx, rowY, rowZ - 0.035, lacquerRed)
+      box(0.56 * s, 0.055 * s, 0.08, tx, rowY + 0.405 * s, rowZ - 0.035, goldTrim)
+      const plaque = place(tabletGeo, defaultTabletMat, tx, rowY, rowZ + 0.006, false)
+      plaque.userData.graveId = ++slotId
+      plaque.userData.isTempleTablet = true
+      plaque.userData.generationLabel = label
+      plaques.push(plaque)
+    }
+  }
 
   // Decorative courtyard grass tufts along outer walls
   for (let i = 0; i < 80; i++) {
@@ -580,5 +493,5 @@ export function buildTemple({
     grass.push([side * (10.5 + 0.5 * Math.sin(i * 3.1)), 0, -9 + (i % 20) * 1.1])
   }
 
-  return { rebuildTempleAltar, altarUrnPosition }
+  return { altarUrnPosition }
 }
