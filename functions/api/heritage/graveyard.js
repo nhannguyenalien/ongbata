@@ -76,9 +76,11 @@ export const onRequestGet = withErrorHandling(async (context) => {
     familyName: activeFamily?.name || demoClan || null,
   })
   const dynamicSlotCount =
-    site === 'temple' || site === 'standard-plot' || site === 'grand-plot'
-      ? Math.min(200, Math.max(baseModel.slotCount, memberCount))
-      : baseModel.slotCount
+    site === 'temple'
+      ? Math.min(1000, Math.max(baseModel.slotCount, memberCount))
+      : site === 'standard-plot' || site === 'grand-plot'
+        ? Math.min(200, Math.max(baseModel.slotCount, memberCount))
+        : baseModel.slotCount
 
   const model = {
     ...baseModel,

@@ -80,7 +80,7 @@ async function familyPeopleRows(sql, familyId) {
     from persons p
     join families f on f.id = p.family_id
     where p.family_id = ${familyId}::uuid
-    limit 200
+    limit 1000
   `
   if (!rows.length) return []
 
@@ -136,9 +136,6 @@ function buildAutoLinks(manualLinks, people, slotCount) {
 export const onRequestGet = withErrorHandling(async (context) => {
   const query = new URL(context.request.url).searchParams
   const site = parseSite(query)
-  if (isPrivateSite(site) && !isPrivateClientOwner(user)) {
-    throw new HttpError('Thiết kế 3D riêng này không thuộc tài khoản của bạn.', 403)
-  }
   const familyId = query.get('family') || null
   const isShare = query.get('share') === '1' || query.get('share') === 'clan-plot'
   const demoClan = isShare ? (query.get('demoClan') || '').trim().slice(0, 60) : ''
@@ -192,7 +189,7 @@ export const onRequestGet = withErrorHandling(async (context) => {
   const allFamilyPeople = familyScope ? await familyPeopleRows(sql, familyScope.id) : []
   const isDynamicSite = site === 'temple' || site === 'standard-plot' || site === 'grand-plot'
   const slotCount = isDynamicSite
-    ? Math.min(200, Math.max(heritageGraveCounts[site], allFamilyPeople.length))
+    ? Math.min(site === 'temple' ? 1000 : 200, Math.max(heritageGraveCounts[site], allFamilyPeople.length))
     : heritageGraveCounts[site]
   const prefix = familyScope
     ? `heritage-grave-members/family/${familyScope.id}/${site}/`
