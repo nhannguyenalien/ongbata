@@ -238,7 +238,8 @@ async function init() {
         })
       })
       setupFullscreen()
-    } catch {
+    } catch (err) {
+      console.error('3D mount failed:', err)
       const error = document.getElementById('heritage-render-error')
       error.textContent = 'Không mở được mô hình 3D trên thiết bị này.'
       error.hidden = false

@@ -434,11 +434,25 @@ export function buildTemple({
    * - Tier 2: Đời 3 ...
    */
   function rebuildTempleAltar(links = null) {
-    // Dispose old meshes in altarTabletsGroup
-    while (altarTabletsGroup.children.length) {
-      const child = altarTabletsGroup.children.pop()
-      if (child.geometry) child.geometry.dispose()
-      if (child.material && child.material !== darkWood && child.material !== lacquerRed && child.material !== goldTrim && child.material !== defaultTabletMat) {
+    // Properly remove and dispose old meshes in altarTabletsGroup (deduplicating shared geometries)
+    const disposedGeos = new Set()
+    const disposedMats = new Set()
+    while (altarTabletsGroup.children.length > 0) {
+      const child = altarTabletsGroup.children[0]
+      altarTabletsGroup.remove(child)
+      if (child.geometry && !disposedGeos.has(child.geometry)) {
+        disposedGeos.add(child.geometry)
+        child.geometry.dispose()
+      }
+      if (
+        child.material &&
+        !disposedMats.has(child.material) &&
+        child.material !== darkWood &&
+        child.material !== lacquerRed &&
+        child.material !== goldTrim &&
+        child.material !== defaultTabletMat
+      ) {
+        disposedMats.add(child.material)
         child.material.map?.dispose?.()
         child.material.dispose?.()
       }
