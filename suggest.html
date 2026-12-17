@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#e96e24" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Cổng gia đình — Xem cây gia phả &amp; đóng góp</title>
+    <style>
+      .rel-pill-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+      }
+      .rel-pill {
+        position: relative;
+        cursor: pointer;
+      }
+      .rel-pill input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .rel-pill span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50px;
+        padding: 0.6rem 0.9rem;
+        border: 1.5px solid var(--mh-border-strong);
+        border-radius: 12px;
+        background: var(--mh-surface);
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: var(--mh-ink);
+      }
+      .rel-pill input:checked + span {
+        border-color: var(--mh-accent);
+        background: var(--mh-accent-soft);
+        color: #9e420c;
+      }
+      .rel-pill input:disabled + span {
+        opacity: 0.48;
+        cursor: not-allowed;
+        background: var(--mh-surface-warm);
+      }
+      #FamilyChart .tree-person-pending {
+        border: 2.5px dashed #e96e24 !important;
+        border-inline-start: 7px dashed #e96e24 !important;
+        background: #fff9f2 !important;
+      }
+      .tree-pending-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #fff0e2;
+        border: 1px solid #f2b78a;
+        color: #b84e10;
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .tree-legend-dot.is-pending {
+        background-color: #fff0e2;
+        border: 2px dashed #e96e24;
+      }
+      .action-choice-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        width: 100%;
+        padding: 1rem 1.15rem;
+        text-align: left;
+        background: var(--mh-surface);
+        border: 1.5px solid var(--mh-border-strong);
+        border-radius: 14px;
+        color: var(--mh-ink);
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .action-choice-btn:hover {
+        border-color: var(--mh-accent);
+        background: var(--mh-accent-soft);
+      }
+      .action-choice-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: var(--mh-accent-soft);
+        font-size: 1.45rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .action-choice-title {
+        font-family: var(--tblr-font-serif);
+        font-size: 1.15rem;
+        font-weight: 700;
+        display: block;
+      }
+      .action-choice-desc {
+        font-size: 0.92rem;
+        color: var(--mh-ink-muted);
+        display: block;
+      }
+    </style>
+  </head>
+  <body class="antialiased">
+    <div id="app-shell"></div>
+
+    <main class="page-wrapper">
+      <div class="container-fluid tree-page">
+        <div class="tree-heading">
+          <div class="tree-title-group">
+            <h1 class="tree-title" id="suggest-family-name">Đang tải cây gia phả…</h1>
+            <p class="tree-guide-hint">
+              <strong>Không cần đăng nhập:</strong> Chạm trực tiếp vào <strong>thẻ người thân</strong> trên cây để sửa thông tin, thêm Cha/Mẹ/Con, gửi ảnh hoặc định vị mộ (quản trị viên sẽ duyệt).
+            </p>
+          </div>
+          <div class="tree-actions">
+            <button type="button" id="open-3d-modal-btn" class="btn btn-outline-primary" hidden>
+              🎥 Quay 3D (mộ, nhà thờ, từ đường)
+            </button>
+            <a id="suggest-tomb-link" href="#" class="btn btn-primary" hidden>
+              🗺️ Xem bản đồ mộ &amp; chỉ đường
+            </a>
+          </div>
+        </div>
+
+        <div id="suggest-error" class="alert alert-danger d-none" role="alert"></div>
+        <div id="suggest-success" class="alert alert-success d-none" role="status"></div>
+        <div id="session-pending-bar" class="alert alert-warning d-none" role="status"></div>
+
+        <!-- Live Interactive Visual Family Tree -->
+        <div id="suggest-tree-panel" class="card tree-panel d-none">
+          <div class="tree-workspace-bar">
+            <div class="tree-search">
+              <input id="suggest-tree-search" type="search" placeholder="Tìm tên thành viên trên cây…" aria-label="Tìm thành viên" aria-controls="suggest-tree-search-results" autocomplete="off" />
+              <div id="suggest-tree-search-results" class="tree-search-results" hidden></div>
+            </div>
+            <div class="tree-view-actions" role="group" aria-label="Điều khiển sơ đồ">
+              <button id="suggest-zoom-out" type="button" aria-label="Thu nhỏ" title="Thu nhỏ sơ đồ">−</button>
+              <button id="suggest-zoom-in" type="button" aria-label="Phóng to" title="Phóng to sơ đồ">+</button>
+              <button id="suggest-fit" type="button">Vừa khung</button>
+            </div>
+          </div>
+          <div class="tree-legend" aria-label="Chú thích màu sắc">
+            <span class="tree-legend-item"><span class="tree-legend-dot is-male" aria-hidden="true"></span> Nam</span>
+            <span class="tree-legend-item"><span class="tree-legend-dot is-female" aria-hidden="true"></span> Nữ</span>
+            <span class="tree-legend-item"><span class="tree-legend-dot is-pending" aria-hidden="true"></span> Chờ duyệt (bạn vừa thêm)</span>
+            <span class="ms-auto small fw-semibold" style="color: #b84e10;">👆 Chạm vào thẻ bất kỳ để đóng góp · Bấm dấu + dưới thẻ để thêm người thân</span>
+          </div>
+          <div id="FamilyChart" class="f3" aria-label="Sơ đồ gia phả tương tác"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- MODAL 1: Tap-on-Person Action Menu & Focused Sub-forms -->
+    <div class="modal modal-blur fade" id="person-action-modal" tabindex="-1" aria-labelledby="pam-title">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content">
+          <div class="modal-header align-items-start">
+            <div>
+              <h2 id="pam-title" class="modal-title mb-0">Thành viên</h2>
+              <p id="pam-subtitle" class="text-secondary small mb-0 mt-1"></p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+
+          <div class="modal-body">
+            <div id="pam-error" class="alert alert-danger d-none" role="alert"></div>
+
+            <!-- View A: Clean 3-Button Choice for Selected Person -->
+            <div id="pam-menu" class="d-flex flex-column gap-3">
+              <button type="button" class="action-choice-btn" data-pam-view="edit">
+                <span class="action-choice-icon" aria-hidden="true">✏️</span>
+                <span>
+                  <span class="action-choice-title">Sửa thông tin / gửi ảnh &amp; lời kể</span>
+                  <span class="action-choice-desc">Bổ sung ngày sinh, ngày mất, tiểu sử, ảnh cũ hoặc ghi âm.</span>
+                </span>
+              </button>
+
+              <button type="button" class="action-choice-btn" data-pam-view="add">
+                <span class="action-choice-icon" aria-hidden="true">👨‍👩‍👧‍👦</span>
+                <span>
+                  <span class="action-choice-title">Thêm Cha, Mẹ, Con hoặc Vợ / Chồng</span>
+                  <span class="action-choice-desc">Đề xuất thêm người thân nối trực tiếp với hồ sơ này.</span>
+                </span>
+              </button>
+
+              <button type="button" class="action-choice-btn" data-pam-view="gps">
+                <span class="action-choice-icon" aria-hidden="true">📍</span>
+                <span>
+                  <span class="action-choice-title">Gửi vị trí mộ đang đứng (GPS)</span>
+                  <span class="action-choice-desc">Đứng cạnh phần mộ và bấm 1 nút lấy tọa độ GPS.</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- View B: Edit Info / Photo / Voice for Selected Person -->
+            <form id="pam-form-edit" class="d-none">
+              <button type="button" class="btn btn-outline-secondary btn-sm mb-3" data-pam-back>← Quay lại</button>
+              <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="f-lastName">Họ và tên đệm</label>
+                  <input id="f-lastName" type="text" class="form-control" maxlength="120" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="f-firstName">Tên</label>
+                  <input id="f-firstName" type="text" class="form-control" maxlength="120" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="f-birthDateText">Ngày / năm sinh</label>
+                  <input id="f-birthDateText" type="text" class="form-control" placeholder="VD: 1952 hoặc 15/08/1952" maxlength="100" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="f-deathDateText">Ngày / năm mất (nếu đã mất)</label>
+                  <input id="f-deathDateText" type="text" class="form-control" placeholder="Để trống nếu còn sống" maxlength="100" />
+                </div>
+              </div>
+
+              <details class="mb-3">
+                <summary class="fw-semibold py-2" style="cursor: pointer; color: #c75614;">+ Thêm quê quán, nghề nghiệp, tiểu sử</summary>
+                <div class="row g-3 pt-2">
+                  <div class="col-sm-6">
+                    <label class="form-label" for="f-birthplace">Quê quán / nơi sinh</label>
+                    <input id="f-birthplace" type="text" class="form-control" maxlength="200" />
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label" for="f-profession">Nghề nghiệp / vai vế</label>
+                    <input id="f-profession" type="text" class="form-control" maxlength="200" />
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="f-bio">Tiểu sử / kỷ niệm</label>
+                    <textarea id="f-bio" class="form-control" rows="3" maxlength="2000"></textarea>
+                  </div>
+                </div>
+              </details>
+
+              <div class="mb-3">
+                <label class="form-label" for="f-media">Đính kèm ảnh, video hoặc ghi âm (tùy chọn)</label>
+                <input id="f-media" type="file" class="form-control mb-2" accept="image/*,video/*,audio/*,.heic,.heif,.mov,.m4a" />
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" id="suggest-record-btn" class="btn btn-outline-primary btn-sm d-none">🎙️ Bấm ghi âm lời kể</button>
+                  <button type="button" id="suggest-discard-audio" class="btn btn-outline-danger btn-sm d-none">Xóa ghi âm</button>
+                </div>
+                <div id="suggest-record-status" class="small fw-semibold text-secondary mt-2 d-none" role="status"></div>
+                <audio id="suggest-playback" controls class="w-100 mt-2 d-none"></audio>
+              </div>
+
+              <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                  <label class="form-label" for="f-senderName">Tên của bạn</label>
+                  <input id="f-senderName" type="text" class="form-control" placeholder="VD: Chú Tư, Cô Ba…" maxlength="100" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="f-note">Ghi chú (tùy chọn)</label>
+                  <input id="f-note" type="text" class="form-control" placeholder="VD: Theo bia mộ" maxlength="500" />
+                </div>
+              </div>
+
+              <button type="submit" id="suggest-submit-btn" class="btn btn-primary btn-lg w-100">
+                ✓ Gửi để quản trị viên duyệt
+              </button>
+            </form>
+
+            <!-- View C: Add New Relative for Selected Person -->
+            <form id="pam-form-add" class="d-none">
+              <button type="button" class="btn btn-outline-secondary btn-sm mb-3" data-pam-back>← Quay lại</button>
+
+              <fieldset class="mb-3">
+                <legend class="form-label">Mối quan hệ với <strong id="pam-add-anchor-name"></strong></legend>
+                <div class="rel-pill-grid">
+                  <label class="rel-pill"><input type="radio" name="relType" value="father" required /><span>Cha</span></label>
+                  <label class="rel-pill"><input type="radio" name="relType" value="mother" required /><span>Mẹ</span></label>
+                  <label class="rel-pill"><input type="radio" name="relType" value="child" required /><span>Con</span></label>
+                  <label class="rel-pill"><input type="radio" name="relType" value="spouse" required /><span>Vợ / Chồng</span></label>
+                </div>
+              </fieldset>
+
+              <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                  <label class="form-label" for="rel-lastName">Họ và tên đệm người mới</label>
+                  <input id="rel-lastName" type="text" class="form-control" placeholder="VD: Nguyễn Văn" maxlength="120" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="rel-firstName">Tên người mới *</label>
+                  <input id="rel-firstName" type="text" class="form-control" placeholder="VD: Bình" maxlength="120" required />
+                </div>
+                <div class="col-sm-6" id="rel-gender-wrap">
+                  <label class="form-label" for="rel-gender">Giới tính *</label>
+                  <select id="rel-gender" class="form-select" required>
+                    <option value="">Chọn giới tính</option>
+                    <option value="M">Nam</option>
+                    <option value="F">Nữ</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="rel-birth">Năm / ngày sinh</label>
+                  <input id="rel-birth" type="text" class="form-control" placeholder="VD: 1985" maxlength="100" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="rel-death">Năm / ngày mất (nếu có)</label>
+                  <input id="rel-death" type="text" class="form-control" placeholder="Để trống nếu còn sống" maxlength="100" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="rel-sender">Tên của bạn</label>
+                  <input id="rel-sender" type="text" class="form-control" placeholder="VD: Chú Tư, Cô Ba…" maxlength="100" />
+                </div>
+              </div>
+
+              <button type="submit" id="rel-submit-btn" class="btn btn-primary btn-lg w-100">
+                ✓ Gửi duyệt &amp; thêm vào cây
+              </button>
+            </form>
+
+            <!-- View D: One-Tap Grave GPS for Selected Person -->
+            <form id="pam-form-gps" class="d-none">
+              <button type="button" class="btn btn-outline-secondary btn-sm mb-3" data-pam-back>← Quay lại</button>
+              <div class="mb-3">
+                <button type="button" id="gps-only-btn" class="btn btn-primary btn-lg w-100">
+                  📍 Bấm để lấy vị trí tôi đang đứng
+                </button>
+                <div id="gps-only-status" class="fw-semibold mt-2 d-none" role="status"></div>
+              </div>
+              <div class="mb-4">
+                <label class="form-label" for="gps-sender">Tên của bạn</label>
+                <input id="gps-sender" type="text" class="form-control" placeholder="VD: Chú Tư, Cô Ba…" maxlength="100" />
+              </div>
+              <button type="submit" id="gps-submit-btn" class="btn btn-primary btn-lg w-100" disabled>
+                ✓ Gửi vị trí mộ để duyệt
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: Clean Multi-Space 3D Filming Modal -->
+    <div class="modal modal-blur fade" id="space3d-modal" tabindex="-1" aria-labelledby="space3d-title">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <form id="panel-space3d" class="modal-content">
+          <div class="modal-header">
+            <div>
+              <h2 id="space3d-title" class="modal-title mb-0">🎥 Quay video / ảnh dựng 3D</h2>
+              <p class="text-secondary small mb-0 mt-1">Đóng góp tư liệu cho khu mộ, nhà thờ họ, từ đường, nhà tổ…</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <div id="c3d-error" class="alert alert-danger d-none" role="alert"></div>
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6">
+                <label class="form-label" for="c3d-space-type">Loại không gian</label>
+                <select id="c3d-space-type" class="form-select">
+                  <option value="Khu mộ gia tộc">🪦 Khu mộ gia tộc</option>
+                  <option value="Nhà thờ họ / Từ đường">🏛️ Nhà thờ họ / Từ đường</option>
+                  <option value="Nhà tổ / Nhà cổ">🏠 Nhà tổ / Nhà cổ</option>
+                  <option value="Không gian khác">🌿 Không gian khác</option>
+                </select>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label" for="c3d-space-name">Tên khu vực / công trình</label>
+                <input id="c3d-space-name" type="text" class="form-control" placeholder="VD: Nhà thờ họ ở Huế" maxlength="140" />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Quay ngay hoặc chọn video / ảnh (tối đa 80 MB)</label>
+              <div class="d-flex flex-wrap gap-2">
+                <label class="btn btn-primary mb-0" for="c3d-video-camera">📹 Mở máy quay</label>
+                <label class="btn btn-outline-primary mb-0" for="c3d-photo-camera">📸 Chụp ảnh</label>
+                <label class="btn btn-outline-secondary mb-0" for="c3d-gallery">🖼️ Chọn từ máy</label>
+              </div>
+              <input id="c3d-video-camera" type="file" accept="video/*" capture="environment" class="d-none" />
+              <input id="c3d-photo-camera" type="file" accept="image/*" capture="environment" class="d-none" />
+              <input id="c3d-gallery" type="file" accept="video/*,image/*,.mp4,.mov,.heic,.heif" class="d-none" />
+
+              <div id="c3d-file-preview" class="mt-3 p-3 rounded border d-none" style="background: var(--mh-surface-warm);">
+                <div id="c3d-file-name" class="fw-bold mb-2"></div>
+                <video id="c3d-video-preview" controls class="w-100 rounded d-none" style="max-height: 220px;"></video>
+                <img id="c3d-img-preview" alt="Xem trước ảnh" class="img-fluid rounded d-none" style="max-height: 220px;" />
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6">
+                <label class="form-label" for="c3d-sender">Tên của bạn</label>
+                <input id="c3d-sender" type="text" class="form-control" placeholder="VD: Chú Tư, Anh Minh…" maxlength="100" />
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label" for="c3d-note">Ghi chú góc quay</label>
+                <input id="c3d-note" type="text" class="form-control" placeholder="VD: Cổng vào / Toàn cảnh" maxlength="500" />
+              </div>
+            </div>
+
+            <div id="c3d-progress-wrap" class="mb-2 d-none">
+              <div class="d-flex justify-content-between small fw-semibold mb-1">
+                <span>Đang tải lên…</span>
+                <span id="c3d-progress-pct">0%</span>
+              </div>
+              <div class="progress" style="height: 12px; border-radius: 999px;">
+                <div id="c3d-progress-bar" class="progress-bar" style="width: 0%; background-color: var(--mh-accent);"></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" id="c3d-submit-btn" class="btn btn-primary" disabled>✓ Gửi tư liệu dựng 3D</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/src/suggest.js"></script>
+  </body>
+</html>

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#e96e24" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Nhật ký &amp; Hồi ký gia đình — Gia Phả</title>
+  </head>
+  <body class="antialiased">
+    <div id="app-shell"></div>
+
+    <main class="page-wrapper">
+      <div class="container-xl py-3 py-md-4 journal-page">
+        <header class="journal-header">
+          <div class="min-w-0">
+            <div class="journal-eyebrow">📖 Nhật ký &amp; Hồi ký gia đình</div>
+            <h1 class="page-title mb-1" id="journal-family-name">Nhật ký gia đình</h1>
+            <p class="text-secondary mb-0" id="journal-subtitle">
+              Lưu giữ chuyện nhà, lời dặn ông bà và những khoảnh khắc đáng nhớ gắn với từng thành viên trên cây gia phả.
+            </p>
+          </div>
+          <div class="journal-header-actions">
+            <button type="button" id="new-entry-btn" class="btn btn-primary" hidden>
+              ✍️ Viết nhật ký / hồi ký
+            </button>
+            <a id="personal-journal-link" href="/personal-journal.html" class="btn btn-outline-secondary" hidden>🔒 Nhật ký cá nhân</a>
+            <a id="tomb-map-link" href="#" class="btn btn-outline-secondary">📍 Bản đồ mộ</a>
+            <a id="back-tree-link" href="/trees.html" class="btn btn-outline-secondary">← Về cây gia phả</a>
+          </div>
+        </header>
+
+        <div id="journal-error" class="alert alert-danger mt-3" role="alert" hidden></div>
+        <div id="journal-feedback" class="alert alert-success mt-3" role="status" hidden></div>
+
+        <!-- On This Day (Ngày này năm xưa) -->
+        <section id="on-this-day-card" class="journal-otd-card mb-4" hidden>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <h2 class="h3 mb-0 mh-serif">✨ Ngày này năm xưa</h2>
+            <span class="small text-secondary" id="on-this-day-date"></span>
+          </div>
+          <div id="on-this-day-list" class="journal-otd-list"></div>
+        </section>
+
+        <!-- Writing Prompts Strip (shown to users who can write) -->
+        <section id="prompts-section" class="journal-prompts-card card mb-4" hidden>
+          <div class="card-body py-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <div class="fw-semibold">💡 Gợi ý viết hồi ký hôm nay <span class="text-secondary fw-normal small">(nhấn để bắt đầu viết ngay)</span></div>
+              <button type="button" id="shuffle-prompts-btn" class="btn btn-sm btn-outline-secondary">Đổi gợi ý</button>
+            </div>
+            <div id="prompts-list" class="journal-prompts-list"></div>
+          </div>
+        </section>
+
+        <!-- Filter & Search Bar -->
+        <section id="journal-controls" class="card mb-4" hidden>
+          <div class="card-body">
+            <div class="row g-2 g-md-3 align-items-end">
+              <div class="col-12 col-md-5">
+                <label for="filter-search" class="form-label mb-1">Tìm kiếm kỷ niệm</label>
+                <input
+                  id="filter-search"
+                  type="search"
+                  class="form-control"
+                  placeholder="Tìm theo tiêu đề, nội dung, địa điểm, tên người…"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="col-12 col-sm-6 col-md-4">
+                <label for="filter-person" class="form-label mb-1">Gắn với thành viên</label>
+                <select id="filter-person" class="form-select">
+                  <option value="">Tất cả thành viên</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6 col-md-3">
+                <label for="filter-year" class="form-label mb-1">Năm</label>
+                <select id="filter-year" class="form-select">
+                  <option value="">Tất cả các năm</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="journal-category-pills mt-3" id="filter-categories" role="tablist" aria-label="Lọc theo chủ đề">
+              <button type="button" class="journal-pill active" data-category="">Tất cả</button>
+              <button type="button" class="journal-pill" data-category="memoir">📜 Hồi ký</button>
+              <button type="button" class="journal-pill" data-category="memory">💛 Kỷ niệm</button>
+              <button type="button" class="journal-pill" data-category="anniversary">🕯️ Ngày giỗ</button>
+              <button type="button" class="journal-pill" data-category="holiday">🏮 Lễ Tết</button>
+              <button type="button" class="journal-pill" data-category="event">🎉 Sự kiện</button>
+              <button type="button" class="journal-pill" data-category="milestone">🌱 Cột mốc</button>
+            </div>
+
+            <div id="active-filter-bar" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top" hidden>
+              <span id="filter-summary" class="small text-secondary fw-semibold"></span>
+              <button type="button" id="clear-filters-btn" class="btn btn-sm btn-outline-secondary">Xóa bộ lọc</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Loading / Empty / Feed -->
+        <div id="journal-loading" class="text-center py-5 text-secondary">Đang tải nhật ký gia đình…</div>
+
+        <div id="journal-empty" class="card text-center py-5 px-3" hidden>
+          <div class="card-body">
+            <div class="journal-empty-icon mb-2">📖</div>
+            <h2 class="h3 mb-2 mh-serif" id="journal-empty-title">Chưa có trang nhật ký nào</h2>
+            <p class="text-secondary mb-4" id="journal-empty-desc">
+              Hãy bắt đầu ghi lại một kỷ niệm đẹp, một câu chuyện cũ của ông bà hoặc một dịp sum họp gia đình.
+            </p>
+            <button type="button" id="empty-new-entry-btn" class="btn btn-primary btn-lg" hidden>
+              ✍️ Viết trang nhật ký đầu tiên
+            </button>
+          </div>
+        </div>
+
+        <div id="journal-feed" class="journal-feed" hidden></div>
+      </div>
+    </main>
+
+    <!-- Create / Edit Journal Entry Modal -->
+    <div class="modal modal-blur fade" id="entry-modal" tabindex="-1" aria-labelledby="entry-modal-title">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <form id="entry-form" class="modal-content">
+          <div class="modal-header">
+            <h2 id="entry-modal-title" class="modal-title">Viết nhật ký / hồi ký</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <div id="entry-form-error" class="alert alert-danger d-none" role="alert"></div>
+
+            <div class="mb-3">
+              <label for="entry-title" class="form-label required">Tiêu đề</label>
+              <input
+                id="entry-title"
+                name="title"
+                type="text"
+                class="form-control form-control-lg"
+                placeholder="VD: Ngày giỗ cụ nội năm 2026, Chuyện ông kể về quê cũ…"
+                maxlength="200"
+                required
+              />
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-sm-4">
+                <label for="entry-category" class="form-label">Chủ đề</label>
+                <select id="entry-category" name="category" class="form-select">
+                  <option value="memory">💛 Kỷ niệm</option>
+                  <option value="memoir">📜 Hồi ký</option>
+                  <option value="anniversary">🕯️ Ngày giỗ</option>
+                  <option value="holiday">🏮 Lễ Tết</option>
+                  <option value="event">🎉 Sự kiện gia đình</option>
+                  <option value="milestone">🌱 Cột mốc</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-4">
+                <label for="entry-date" class="form-label">Ngày xảy ra</label>
+                <input id="entry-date" name="entryDate" type="date" class="form-control" required />
+                <div class="form-hint">Có thể chọn ngày trong quá khứ cho chuyện cũ.</div>
+              </div>
+              <div class="col-12 col-sm-4">
+                <label for="entry-lunar" class="form-label">Ngày Âm lịch (tùy chọn)</label>
+                <input
+                  id="entry-lunar"
+                  name="lunarDateText"
+                  type="text"
+                  class="form-control"
+                  placeholder="VD: 15/7 Âm lịch, Mùng 1 Tết"
+                  maxlength="100"
+                />
+                <div class="form-hint" id="entry-lunar-hint"></div>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-sm-6">
+                <label for="entry-location" class="form-label">Địa điểm (tùy chọn)</label>
+                <input
+                  id="entry-location"
+                  name="location"
+                  type="text"
+                  class="form-control"
+                  placeholder="VD: Nhà thờ họ, Quê ngoại Nam Định…"
+                  maxlength="200"
+                />
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="entry-visibility" class="form-label">Ai được xem?</label>
+                <select id="entry-visibility" name="visibility" class="form-select">
+                  <option value="family">👨‍👩‍👧‍👦 Thành viên gia phả</option>
+                  <option value="public">🌐 Công khai (theo quyền xem gia phả)</option>
+                  <option value="private">🔒 Chỉ mình tôi</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="entry-content" class="form-label required">Nội dung</label>
+              <textarea
+                id="entry-content"
+                name="content"
+                class="form-control"
+                rows="7"
+                placeholder="Ghi lại câu chuyện, cảm xúc, lời dặn dò của ông bà hoặc những chi tiết đáng nhớ…"
+                maxlength="20000"
+                required
+              ></textarea>
+            </div>
+
+            <!-- Person Tagger -->
+            <div class="mb-3">
+              <label class="form-label">Gắn thẻ thành viên trong cây gia phả</label>
+              <div id="selected-persons-chips" class="journal-selected-chips mb-2"></div>
+              <input
+                id="person-tag-search"
+                type="search"
+                class="form-control form-control-sm mb-2"
+                placeholder="Tìm tên thành viên để gắn thẻ…"
+                autocomplete="off"
+              />
+              <div id="person-tag-list" class="journal-person-picker"></div>
+            </div>
+
+            <!-- Photos -->
+            <div class="mb-3">
+              <label for="entry-photos-input" class="form-label">Ảnh kỷ niệm (tối đa 10 ảnh)</label>
+              <div id="existing-photos-preview" class="journal-upload-grid mb-2"></div>
+              <div id="pending-photos-preview" class="journal-upload-grid mb-2"></div>
+              <input
+                id="entry-photos-input"
+                type="file"
+                class="form-control"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+              />
+              <div class="form-hint">Ảnh sẽ được tự động nén nhẹ cho nhanh khi tải lên.</div>
+            </div>
+
+            <label class="form-check">
+              <input id="entry-pinned" name="pinned" type="checkbox" class="form-check-input" />
+              <span class="form-check-label">📌 Ghim bài viết này lên đầu dòng thời gian</span>
+            </label>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" id="entry-submit-btn" class="btn btn-primary">Lưu nhật ký</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Photo Lightbox Modal -->
+    <div class="modal modal-blur fade" id="lightbox-modal" tabindex="-1" aria-label="Xem ảnh lớn">
+      <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark text-white border-0">
+          <div class="modal-header border-0 pb-0">
+            <span id="lightbox-caption" class="small text-white-50"></span>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body text-center p-2 p-md-3">
+            <img id="lightbox-img" src="" alt="Ảnh kỷ niệm" class="journal-lightbox-img" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/journal.js"></script>
+  </body>
+</html>

@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#e96e24" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Cây gia phả — Gia Phả</title>
   </head>
   <body class="antialiased">
@@ -12,11 +15,21 @@
     <div class="page-wrapper">
       <div class="container-fluid tree-page">
         <div class="tree-heading">
-          <div>
+          <div class="tree-title-group">
             <h1 class="tree-title" id="family-name">Cây gia phả</h1>
+            <p class="tree-guide-hint">Nhấn vào từng thẻ để xem hoặc sửa thông tin • Nhấn dấu <strong>+</strong> dưới thẻ để thêm người thân</p>
           </div>
           <div class="tree-actions">
+            <a id="contribution-inbox-link" class="btn btn-outline-secondary" hidden>Hộp thư tư liệu</a>
+            <button id="share-suggest-btn" type="button" class="btn btn-outline-primary" hidden>📤 Gửi 1 link cho người thân</button>
+            <button id="proposals-btn" type="button" class="btn btn-outline-secondary position-relative" data-bs-toggle="modal" data-bs-target="#proposals-modal" hidden>
+              🔔 Duyệt đề xuất <span id="proposals-badge" class="badge bg-red text-white ms-1 d-none">0</span>
+            </button>
+            <a id="journal-link" href="#" class="btn btn-outline-secondary">📖 Nhật ký</a>
             <a id="tomb-map-link" href="#" class="btn btn-outline-secondary">Bản đồ mộ</a>
+            <button id="anniversary-btn" type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#anniversary-modal" hidden>
+              📅 Lịch ngày giỗ
+            </button>
             <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#photo-modal">
               Đổi ảnh đại diện
             </button>
@@ -29,6 +42,12 @@
             <button id="add-member-btn" type="button" class="btn btn-primary">+ Thêm thành viên</button>
             <button id="retry-tree-save" type="button" class="btn btn-outline-danger" hidden>Thử lưu lại</button>
           </div>
+        </div>
+        <div id="anniversary-banner" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 d-none" role="status">
+          <div id="anniversary-banner-text" class="fw-semibold"></div>
+          <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#anniversary-modal">
+            Xem lịch ngày giỗ
+          </button>
         </div>
         <div id="empty-state" class="card d-none">
           <div class="card-body text-center py-6">
@@ -56,12 +75,17 @@
               </div>
             </div>
             <div class="tree-view-actions" role="group" aria-label="Điều khiển sơ đồ">
-              <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ">−</button>
-              <button id="tree-zoom-in" type="button" aria-label="Phóng to">+</button>
+              <button id="tree-zoom-out" type="button" aria-label="Thu nhỏ" title="Thu nhỏ sơ đồ">−</button>
+              <button id="tree-zoom-in" type="button" aria-label="Phóng to" title="Phóng to sơ đồ">+</button>
               <button id="tree-center" type="button">Về vị trí của bạn</button>
               <button id="tree-fit" type="button">Vừa khung</button>
               <button type="button" data-bs-toggle="modal" data-bs-target="#tree-pdf-modal">Tải PDF</button>
             </div>
+          </div>
+          <div class="tree-legend" aria-label="Chú thích màu sắc">
+            <span class="tree-legend-item"><span class="tree-legend-dot is-male" aria-hidden="true"></span> Nam</span>
+            <span class="tree-legend-item"><span class="tree-legend-dot is-female" aria-hidden="true"></span> Nữ</span>
+            <span class="tree-legend-item"><span class="tree-legend-dot is-viewer" aria-hidden="true"></span> Vị trí của bạn</span>
           </div>
           <div id="remove-relation-controls" class="alert alert-warning m-3" hidden>
             <span>Chọn người trên cây để xóa quan hệ.</span>
@@ -173,13 +197,24 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
           </div>
           <div class="modal-body">
-            <label for="tree-pdf-paper" class="form-label">Khổ giấy</label>
-            <select id="tree-pdf-paper" class="form-select" name="paper">
-              <option value="a4">A4 ngang</option>
-              <option value="a3">A3 ngang</option>
-            </select>
-            <p class="text-secondary mt-3 mb-0">PDF dùng dữ liệu đã lưu. Cây lớn được chia thành nhiều trang có phần mép trùng để ghép. Khi in, chọn đúng khổ giấy và tỷ lệ 100%.</p>
-            <p id="tree-pdf-status" class="small mt-3 mb-0" role="status" hidden></p>
+            <div class="mb-3">
+              <label for="tree-pdf-paper" class="form-label">Khổ giấy / Định dạng in</label>
+              <select id="tree-pdf-paper" class="form-select" name="paper">
+                <option value="a3">A3 ngang (khuyên dùng — chia trang ghép nối)</option>
+                <option value="a4">A4 ngang (in máy in văn phòng, chia trang ghép nối)</option>
+                <option value="banner">1 Tờ Bạt / Cuốn Thư khổ lớn (đem tiệm in treo nhà thờ họ)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="tree-pdf-root" class="form-label">Phạm vi in (rất tiện cho đại tộc đông người)</label>
+              <select id="tree-pdf-root" class="form-select" name="rootPersonId">
+                <option value="">Toàn bộ cây gia phả</option>
+              </select>
+            </div>
+            <p class="text-secondary mt-2 mb-0 small">
+              PDF sắc nét tiếng Việt. Cây lớn tự động tối ưu bộ nhớ để không bị đứng máy trên điện thoại.
+            </p>
+            <p id="tree-pdf-status" class="small fw-semibold mt-3 mb-0" role="status" hidden></p>
           </div>
           <div class="modal-footer">
             <button type="submit" class="btn btn-primary">Tải PDF</button>
@@ -277,6 +312,92 @@
             <button type="submit" class="btn btn-primary">Lưu thành viên</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="anniversary-modal" tabindex="-1" aria-labelledby="anniversary-modal-title">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <h2 id="anniversary-modal-title" class="modal-title mb-1">📅 Lịch ngày giỗ sắp tới</h2>
+              <p class="text-secondary small mb-0">Tự động tổng hợp từ ngày mất của các thành viên để con cháu tiện nhớ và chia sẻ vào Zalo.</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div class="btn-group" role="tablist" aria-label="Chế độ lịch ngày giỗ">
+                <button type="button" id="anniv-tab-view" class="btn btn-primary btn-sm" aria-pressed="true">📅 Danh sách sắp tới</button>
+                <button type="button" id="anniv-tab-bulk" class="btn btn-outline-secondary btn-sm" hidden aria-pressed="false">✏️ Nhập hàng loạt</button>
+              </div>
+              <button type="button" id="anniversary-export-all" class="btn btn-outline-primary btn-sm d-none">📲 Lưu tất cả vào Lịch</button>
+            </div>
+
+            <!-- Tab 1: Upcoming Anniversaries List -->
+            <div id="anniv-view-pane">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3 rounded border" style="background: var(--mh-surface-warm);">
+                <div class="small fw-semibold" id="anniversary-notify-status">Bật thông báo trên trình duyệt để được nhắc khi sắp tới ngày giỗ.</div>
+                <button type="button" id="anniversary-notify-btn" class="btn btn-outline-primary btn-sm">🔔 Bật thông báo nhắc giỗ</button>
+              </div>
+              <div id="anniversary-empty" class="text-center text-secondary py-4 d-none">
+                Chưa có thành viên nào có đầy đủ ngày/tháng mất để lập lịch giỗ.
+              </div>
+              <div id="anniversary-list" class="d-flex flex-column gap-3"></div>
+            </div>
+
+            <!-- Tab 2: Bulk Anniversary Entry (Owner/Moderator) -->
+            <form id="anniv-bulk-pane" class="d-none">
+              <p class="text-secondary small mb-3">
+                Gõ nhanh ngày giỗ cho nhiều người cùng lúc (VD: <strong>12/03 ÂL</strong> hoặc <strong>15/08/1995</strong>). Để trống nếu người đó còn sống.
+              </p>
+              <div class="row g-2 mb-3">
+                <div class="col-sm-7">
+                  <input id="anniv-bulk-filter" type="search" class="form-control" placeholder="Tìm nhanh theo tên…" autocomplete="off" />
+                </div>
+                <div class="col-sm-5">
+                  <select id="anniv-bulk-scope" class="form-select">
+                    <option value="all">Tất cả thành viên</option>
+                    <option value="missing">Chưa có ngày giỗ</option>
+                    <option value="has">Đã có ngày giỗ</option>
+                  </select>
+                </div>
+              </div>
+              <div id="anniv-bulk-error" class="alert alert-danger d-none" role="alert"></div>
+              <div id="anniv-bulk-success" class="alert alert-success d-none" role="status"></div>
+              <div id="anniv-bulk-rows" class="d-flex flex-column gap-2" style="max-height: 46vh; overflow-y: auto;"></div>
+              <div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span id="anniv-bulk-dirty-count" class="small fw-semibold text-secondary">Chưa có thay đổi nào.</span>
+                <button type="submit" id="anniv-bulk-save" class="btn btn-primary" disabled>✓ Lưu tất cả thay đổi</button>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="proposals-modal" tabindex="-1" aria-labelledby="proposals-modal-title">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <h2 id="proposals-modal-title" class="modal-title mb-1">Duyệt đề xuất từ người thân</h2>
+              <p class="text-secondary small mb-0">Xem lại thông tin hoặc vị trí mộ người thân gửi về trước khi xác nhận cập nhật vào gia phả.</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body">
+            <div id="proposals-error" class="alert alert-danger d-none" role="alert"></div>
+            <div id="proposals-empty" class="text-center text-secondary py-4 d-none">Hiện chưa có đề xuất nào đang chờ duyệt.</div>
+            <div id="proposals-list" class="d-flex flex-column gap-3"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          </div>
+        </div>
       </div>
     </div>
 

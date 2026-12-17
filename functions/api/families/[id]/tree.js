@@ -27,6 +27,7 @@ export const onRequestGet = withErrorHandling(async (context) => {
   return json({
     kinshipSettings: family.kinship_settings,
     canEditKinship: role === 'owner',
+    canManageContributions: role === 'owner' || role === 'moderator',
     family: { id: family.id, name: family.name, visibility: family.visibility },
     viewerPersonId: context.data.user
       ? persons.find((person) => person.linked_user_id === context.data.user.id)?.id ?? null

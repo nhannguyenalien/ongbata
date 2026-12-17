@@ -11,9 +11,25 @@ import { layoutTree } from './lib/tree-layout.js'
 import { kinshipLabel, kinshipLabels, kinshipStyles } from '../lib/kinship-settings.js'
 import { getTreeLineage } from './lib/tree-lineage.js'
 import { computeOperations, parseGraveCoordinates } from './lib/tree-diff.js'
+import {
+  getUpcomingAnniversaries,
+  formatDaysUntil,
+  formatShortDate,
+  formatSolarFull,
+  isLunarText,
+  toggleLunarSuffix,
+  downloadAnniversaryIcs,
+  downloadAllAnniversariesIcs,
+} from './lib/anniversaries.js'
+import { requestAnniversaryNotifications, showBrowserNotification } from './lib/pwa.js'
+import { buildDemoTreePayload } from './lib/demo-tree-data.js'
 
 const params = new URL(window.location.href).searchParams
-const familyId = params.get('family')
+const isDemo = params.get('demo') === '1'
+const isEmbed = params.get('embed') === '1'
+if (isEmbed) document.body.classList.add('tree-embed')
+if (isDemo) document.body.classList.add('tree-demo')
+const familyId = isDemo ? 'demo' : params.get('family')
 const accessParams = new URLSearchParams()
 if (params.has('vp')) accessParams.set('vp', params.get('vp'))
 const familyNameEl = document.getElementById('family-name')
@@ -26,7 +42,10 @@ const emptyState = document.getElementById('empty-state')
 const familyChartEl = document.getElementById('FamilyChart')
 const chartCard = familyChartEl.closest('.card')
 const tombMapLink = document.getElementById('tomb-map-link')
-tombMapLink.href = `/tomb-map.html?${new URLSearchParams({ family: familyId, ...Object.fromEntries(accessParams) })}`
+const familySubpageQs = new URLSearchParams({ family: familyId, ...Object.fromEntries(accessParams) }).toString()
+tombMapLink.href = `/tomb-map.html?${familySubpageQs}`
+const journalLink = document.getElementById('journal-link')
+if (journalLink) journalLink.href = `/journal.html?${familySubpageQs}`
 
 const THEME_KEY = 'tree-theme'
 function applyTheme(theme) {
@@ -66,6 +85,13 @@ const kinshipInputs = new Map()
 const kinshipPreferenceKey = `tree-kinship-style:${familyId}`
 let familyKinship = { style: 'confucian', labels: {} }
 let canEditKinship = false
+let canManageContributions = false
+
+function contributionInboxUrl(personId) {
+  const query = new URLSearchParams({ manage: 'family', family: familyId })
+  if (personId) query.set('person', personId)
+  return '/contribute.html?' + query
+}
 let preferredKinshipStyle = localStorage.getItem(kinshipPreferenceKey)
 
 function currentKinshipStyle() {
@@ -203,6 +229,7 @@ function setupPersonSearch(input, onChoose, { chooseViewer = false } = {}) {
 
     const words = query.split(/\s+/)
     const people = chooseViewer ? serverSnapshot : f3Chart?.store.getData() || []
+    const lineageInfo = getTreeLineage(people, viewerId, { ...familyKinship, style: currentKinshipStyle() })
     const matches = people.filter((person) => {
       const name = searchKey(personName(person))
       return words.every((word) => name.includes(word))
@@ -212,10 +239,12 @@ function setupPersonSearch(input, onChoose, { chooseViewer = false } = {}) {
       const result = document.createElement('button')
       result.type = 'button'
       result.textContent = personName(person)
+      const gen = lineageInfo.generations.has(person.id) ? `Đời thứ ${lineageInfo.generations.get(person.id)}` : ''
       const life = [person.data.birthday, person.data.death].filter(Boolean).map(displayDate).join(' – ')
-      if (life) {
+      const meta = [gen, life].filter(Boolean).join(' · ')
+      if (meta) {
         const dates = document.createElement('small')
-        dates.textContent = life
+        dates.textContent = meta
         result.append(dates)
       }
       result.addEventListener('click', () => {
@@ -282,8 +311,20 @@ setupPersonSearch(viewerSearch, (id) => {
 const pdfForm = document.getElementById('tree-pdf-form')
 const pdfModal = document.getElementById('tree-pdf-modal')
 const pdfStatus = document.getElementById('tree-pdf-status')
+const pdfRootSelect = document.getElementById('tree-pdf-root')
 pdfModal.addEventListener('show.bs.modal', () => {
   pdfStatus.hidden = true
+  if (pdfRootSelect) {
+    const sorted = [...serverSnapshot].sort((a, b) => (a.data?.generation ?? 0) - (b.data?.generation ?? 0))
+    pdfRootSelect.innerHTML =
+      `<option value="">Toàn bộ cây gia phả (${serverSnapshot.length} người)</option>` +
+      sorted
+        .map((p) => {
+          const gen = p.data?.generation != null ? `Đời ${Number(p.data.generation) + 1} · ` : ''
+          return `<option value="${p.id}">Chỉ nhánh: ${gen}${personName(p)}</option>`
+        })
+        .join('')
+  }
 })
 pdfForm.addEventListener('submit', async (event) => {
   event.preventDefault()
@@ -291,17 +332,24 @@ pdfForm.addEventListener('submit', async (event) => {
 
   const button = pdfForm.querySelector('button[type="submit"]')
   const paper = pdfForm.elements.paper
+  const rootPersonId = pdfRootSelect ? pdfRootSelect.value : ''
   const snapshot = serverSnapshot
   const familyName = familyNameEl.textContent
   button.disabled = true
   paper.disabled = true
+  if (pdfRootSelect) pdfRootSelect.disabled = true
   pdfStatus.hidden = false
-  pdfStatus.textContent = 'Đang tạo PDF…'
+  pdfStatus.textContent = 'Đang chuẩn bị sơ đồ PDF…'
   pdfStatus.classList.remove('text-danger')
   try {
     const { downloadTreePdf } = await import('./lib/tree-pdf.js')
-    await downloadTreePdf(snapshot, familyName, paper.value)
-    pdfStatus.textContent = 'Đã tạo PDF.'
+    await downloadTreePdf(snapshot, familyName, paper.value, {
+      rootPersonId,
+      onProgress: ({ page, total }) => {
+        pdfStatus.textContent = total > 1 ? `Đang xuất trang ${page}/${total}…` : 'Đang tạo bản in Cuốn Thư…'
+      },
+    })
+    pdfStatus.textContent = '✓ Đã tạo và tải xuống PDF thành công!'
   } catch (error) {
     console.error('Family tree PDF export failed', error)
     pdfStatus.textContent = 'Không tạo được PDF. Vui lòng thử lại.'
@@ -309,6 +357,7 @@ pdfForm.addEventListener('submit', async (event) => {
   } finally {
     button.disabled = false
     paper.disabled = false
+    if (pdfRootSelect) pdfRootSelect.disabled = false
   }
 })
 
@@ -318,11 +367,25 @@ function setStatus(text, tone) {
   if (tone) saveStatus.classList.add(tone)
 }
 
+function personNameWithGen(person, dataList) {
+  const name = personName(person)
+  const list = dataList || f3Chart?.store.getData() || serverSnapshot
+  const gen = list.length ? getTreeLineage(list, viewerId, { ...familyKinship, style: currentKinshipStyle() }).generations.get(person.id) : null
+  return gen ? `${name} · Đời thứ ${gen}` : name
+}
+
 function populatePersonSelect(data) {
+  const generations = getTreeLineage(data, viewerId, { ...familyKinship, style: currentKinshipStyle() }).generations
   for (const selector of ['#photo-form select[name="personId"]', '#invite-form select[name="personId"]']) {
     const select = document.querySelector(selector)
     const selectedId = select.value
-    select.replaceChildren(...data.map((person) => new Option(personName(person), person.id)))
+    select.replaceChildren(
+      ...data.map((person) => {
+        const gen = generations.get(person.id)
+        const label = gen ? `${personName(person)} · Đời thứ ${gen}` : personName(person)
+        return new Option(label, person.id)
+      })
+    )
     if (data.some(({ id }) => id === selectedId)) select.value = selectedId
   }
 }
@@ -488,7 +551,7 @@ function openRelativeDialog(id, trigger) {
   relativeForm.elements.firstName.setCustomValidity('')
   relativeDetails.hidden = true
   relativeSubmit.disabled = true
-  document.getElementById('relative-person').textContent = personName(person)
+  document.getElementById('relative-person').textContent = personNameWithGen(person, data)
   const parentIds = person.rels.parents || []
   for (const [role, gender] of Object.entries(parentGenders)) {
     const input = relativeForm.querySelector(`[value="${role}"]`)
@@ -639,7 +702,7 @@ function setupMemberEditor(editor) {
       return
     }
     const person = editor.store.getDatum(form_creator.datum_id)
-    name.textContent = person ? personName(person) : ''
+    name.textContent = person ? personNameWithGen(person, editor.store.getData()) : ''
     const form = cont.querySelector('form')
     const grid = document.createElement('div')
     grid.className = 'member-edit-grid'
@@ -657,7 +720,48 @@ function setupMemberEditor(editor) {
       input.id = `member-edit-field-${index}`
       input.removeAttribute('placeholder')
       field.querySelector('label').htmlFor = input.id
-      if (fieldName === 'birthday' || fieldName === 'death') input.placeholder = 'VD 15/08/1992'
+      if (fieldName === 'birthday') input.placeholder = 'VD 15/08/1992'
+      if (fieldName === 'death') {
+        input.placeholder = 'VD 15/07/1992 ÂL hoặc 15/08/1992'
+        const calBar = document.createElement('div')
+        calBar.className = 'd-flex align-items-center gap-2 mt-1'
+        const solarBtn = document.createElement('button')
+        solarBtn.type = 'button'
+        solarBtn.className = 'btn btn-sm'
+        solarBtn.textContent = '☀️ Dương lịch'
+        const lunarBtn = document.createElement('button')
+        lunarBtn.type = 'button'
+        lunarBtn.className = 'btn btn-sm'
+        lunarBtn.textContent = '🌙 Âm lịch'
+
+        const syncCalButtons = (forceLunar = null) => {
+          const lunar = forceLunar !== null ? forceLunar : isLunarText(input.value)
+          solarBtn.className = `btn btn-sm ${lunar ? 'btn-outline-secondary' : 'btn-primary'}`
+          lunarBtn.className = `btn btn-sm ${lunar ? 'btn-primary' : 'btn-outline-secondary'}`
+          solarBtn.setAttribute('aria-pressed', String(!lunar))
+          lunarBtn.setAttribute('aria-pressed', String(lunar))
+          input.placeholder = lunar ? 'VD 15/07/1992 ÂL (hoặc 15/07 ÂL)' : 'VD 15/08/1992'
+        }
+
+        solarBtn.addEventListener('click', () => {
+          if (input.value.trim()) {
+            input.value = toggleLunarSuffix(input.value, false)
+            input.dispatchEvent(new Event('input', { bubbles: true }))
+          }
+          syncCalButtons(false)
+        })
+        lunarBtn.addEventListener('click', () => {
+          if (input.value.trim()) {
+            input.value = toggleLunarSuffix(input.value, true)
+            input.dispatchEvent(new Event('input', { bubbles: true }))
+          }
+          syncCalButtons(true)
+        })
+        input.addEventListener('input', () => syncCalButtons())
+        syncCalButtons()
+        calBar.append(solarBtn, lunarBtn)
+        input.after(calBar)
+      }
       if (index < 4) grid.append(field)
       else secondaryGrid.append(field)
     }
@@ -696,6 +800,15 @@ function setupMemberEditor(editor) {
     buttons.className = 'member-edit-actions'
     actions.append(actionsLabel, buttons)
     if (!form_creator.new_rel) {
+      if (person && canManageContributions && serverSnapshot.some(({ id }) => id === form_creator.datum_id)) {
+        const invite = document.createElement('a')
+        invite.className = 'btn btn-outline-secondary'
+        invite.href = contributionInboxUrl(form_creator.datum_id)
+        invite.target = '_blank'
+        invite.rel = 'noopener'
+        invite.textContent = 'Tạo link xin tư liệu'
+        buttons.append(invite)
+      }
       addAction('Thêm người thân', () => switchModal(() => openRelativeDialog(form_creator.datum_id, search)))
       addAction('Đổi ảnh đại diện', () => switchModal(() => {
         document.querySelector('#photo-form select[name="personId"]').value = form_creator.datum_id
@@ -733,18 +846,40 @@ function setupMemberEditor(editor) {
 }
 
 async function loadTree() {
-  const { family, data, viewerPersonId, kinshipSettings, canEditKinship: isOwner } = await apiFetch(`/api/families/${familyId}/tree?${accessParams}`)
+  const {
+    family,
+    data,
+    viewerPersonId,
+    defaultViewerId,
+    kinshipSettings,
+    canEditKinship: isOwner,
+    canManageContributions: canManage,
+  } = isDemo
+    ? buildDemoTreePayload()
+    : await apiFetch(`/api/families/${familyId}/tree?${accessParams}`)
   familyKinship = { style: 'confucian', labels: {}, ...kinshipSettings }
   canEditKinship = Boolean(isOwner)
+  canManageContributions = Boolean(canManage)
+  const contributionInbox = document.getElementById('contribution-inbox-link')
+  contributionInbox.href = contributionInboxUrl()
+  contributionInbox.hidden = !canManageContributions
+  if (canManageContributions) {
+    setupProposalsManager()
+  }
   document.getElementById('kinship-button').hidden = false
   document.getElementById('kinship-custom').hidden = !canEditKinship
   kinshipSave.hidden = !canEditKinship
   familyNameEl.textContent = family.name
   serverSnapshot = data
   populatePersonSelect(data)
+  renderAnniversaries(data)
   const linkedViewer = data.find(({ id }) => id === viewerPersonId)
   const savedViewer = localStorage.getItem(viewerKey)
-  viewerId = linkedViewer?.id || data.find(({ id }) => id === savedViewer)?.id || null
+  viewerId =
+    linkedViewer?.id ||
+    data.find(({ id }) => id === savedViewer)?.id ||
+    data.find(({ id }) => id === defaultViewerId)?.id ||
+    null
   viewerLabel.hidden = !linkedViewer
   viewerLabel.textContent = linkedViewer ? `Bạn đang xem với tên ${personName(linkedViewer)}` : ''
   document.getElementById('tree-viewer-field').hidden = Boolean(linkedViewer)
@@ -815,6 +950,21 @@ async function loadTree() {
 }
 
 async function init() {
+  if (isDemo) {
+    viewerKey = 'tree-viewer:demo'
+    if (!isEmbed) {
+      mountAppShell({ activeHref: '/trees.html', userEmail: 'Trải nghiệm mẫu', isAdmin: false })
+    }
+    try {
+      await loadTree()
+    } catch (err) {
+      setStatus('')
+      document.getElementById('FamilyChart').innerHTML =
+        `<div class="alert alert-danger m-3">${err instanceof ApiError ? err.message : 'Không tải được cây gia phả mẫu.'}</div>`
+    }
+    return
+  }
+
   let me
   try {
     ;({ user: me } = await apiFetch('/api/auth/me'))
@@ -878,6 +1028,11 @@ addFirstPersonForm.addEventListener('submit', async (e) => {
 })
 
 function enqueueTreeSave(nextData) {
+  if (isDemo) {
+    serverSnapshot = structuredClone(nextData)
+    populatePersonSelect(serverSnapshot)
+    return Promise.resolve()
+  }
   const save = pendingTreeSave.then(async () => {
     const operations = computeOperations(serverSnapshot, nextData)
     if (!operations.length) return
@@ -895,12 +1050,12 @@ function enqueueTreeSave(nextData) {
 async function saveEditorChanges() {
   const nextData = f3EditTree.exportData()
   retrySave.hidden = true
-  setStatus('Đang lưu…')
+  setStatus(isDemo ? 'Đã cập nhật trên bản mẫu.' : 'Đang lưu…', isDemo ? 'text-secondary' : undefined)
   const save = enqueueTreeSave(nextData)
   const latestSave = pendingTreeSave
   try {
     await save
-    if (pendingTreeSave === latestSave) setStatus('Đã lưu thành viên.', 'text-success')
+    if (!isDemo && pendingTreeSave === latestSave) setStatus('Đã lưu thành viên.', 'text-success')
   } catch (error) {
     if (pendingTreeSave !== latestSave) return
     setStatus(error instanceof ApiError ? error.message : 'Chưa lưu được thay đổi.', 'text-danger')
@@ -978,5 +1133,592 @@ inviteForm.addEventListener('submit', async (e) => {
     inviteError.classList.remove('d-none')
   }
 })
+
+let proposalsInitialized = false
+const FIELD_LABELS = {
+  lastName: 'Họ và tên đệm',
+  firstName: 'Tên',
+  gender: 'Giới tính',
+  birthDateText: 'Ngày / năm sinh',
+  deathDateText: 'Ngày / năm mất',
+  birthplace: 'Quê quán / nơi sinh',
+  deathplace: 'Nơi mất',
+  profession: 'Nghề nghiệp',
+  bio: 'Tiểu sử / ghi chú',
+  latitude: 'Vĩ độ mộ (GPS)',
+  longitude: 'Kinh độ mộ (GPS)',
+}
+
+function setupProposalsManager() {
+  const shareBtn = document.getElementById('share-suggest-btn')
+  const proposalsBtn = document.getElementById('proposals-btn')
+  const proposalsBadge = document.getElementById('proposals-badge')
+  const proposalsModal = document.getElementById('proposals-modal')
+  const proposalsList = document.getElementById('proposals-list')
+  const proposalsEmpty = document.getElementById('proposals-empty')
+  const proposalsError = document.getElementById('proposals-error')
+
+  if (!shareBtn || !proposalsBtn) return
+  shareBtn.hidden = false
+  proposalsBtn.hidden = false
+
+  async function refreshProposals() {
+    proposalsError.classList.add('d-none')
+    try {
+      const { proposals = [] } = await apiFetch(`/api/families/${encodeURIComponent(familyId)}/proposals?status=pending`)
+      if (proposals.length > 0) {
+        proposalsBadge.textContent = String(proposals.length)
+        proposalsBadge.classList.remove('d-none')
+      } else {
+        proposalsBadge.classList.add('d-none')
+      }
+      proposalsEmpty.classList.toggle('d-none', proposals.length > 0)
+      proposalsList.replaceChildren()
+
+      for (const item of proposals) {
+        const card = document.createElement('div')
+        card.className = 'card'
+        const body = document.createElement('div')
+        body.className = 'card-body'
+
+        const header = document.createElement('div')
+        header.className = 'd-flex flex-wrap align-items-center justify-content-between gap-2 mb-2'
+        const genMap = serverSnapshot.length
+          ? getTreeLineage(serverSnapshot, viewerId, { ...familyKinship, style: currentKinshipStyle() }).generations
+          : new Map()
+        const personGen = item.personId && genMap.has(item.personId) ? ` (Đời thứ ${genMap.get(item.personId)})` : ''
+        const title = document.createElement('h3')
+        title.className = 'card-title mb-0'
+        title.textContent =
+          item.kind === 'add-relative'
+            ? `👨‍👩‍👧‍👦 Thêm ${item.relationLabel || 'người thân'}: ${item.newPersonName || 'Thành viên mới'} (cho ${item.personName || 'thành viên'}${personGen})`
+            : item.kind === '3d-reference'
+              ? `🎥 Tư liệu 3D: ${[item.spaceType, item.spaceName, item.angleLabel].filter(Boolean).join(' · ') || 'Không gian di sản'}`
+              : `${item.kind === 'grave-location' ? '📍 Vị trí mộ' : '✏️ Thông tin'}: ${item.personName || 'Thành viên'}${personGen}`
+        const meta = document.createElement('span')
+        meta.className = 'small text-secondary'
+        meta.textContent = [item.senderName ? `Người gửi: ${item.senderName}` : null, new Date(item.createdAt).toLocaleString('vi-VN')]
+          .filter(Boolean)
+          .join(' · ')
+        header.append(title, meta)
+        body.append(header)
+
+        const changes = item.changes || {}
+        const current = item.current || {}
+        const changeKeys = Object.keys(changes).filter((k) => k !== 'accuracy')
+        if (changeKeys.length) {
+          const ul = document.createElement('ul')
+          ul.className = 'mb-2 ps-3'
+          for (const key of changeKeys) {
+            const li = document.createElement('li')
+            const labelEl = document.createElement('strong')
+            labelEl.textContent = `${FIELD_LABELS[key] || key}: `
+            const rawNew = String(changes[key] ?? '')
+            const displayNew = key === 'gender' ? (rawNew === 'M' ? 'Nam' : rawNew === 'F' ? 'Nữ' : rawNew) : rawNew
+            if (item.kind === 'add-relative') {
+              const newEl = document.createElement('strong')
+              newEl.textContent = displayNew
+              li.append(labelEl, newEl)
+            } else {
+              const oldVal = current[key] !== undefined && current[key] !== null && current[key] !== '' ? String(current[key]) : 'Chưa có'
+              const oldEl = document.createElement('span')
+              oldEl.className = 'text-secondary'
+              oldEl.textContent = oldVal
+              const arrowEl = document.createTextNode(' → ')
+              const newEl = document.createElement('strong')
+              newEl.textContent = displayNew
+              li.append(labelEl, oldEl, arrowEl, newEl)
+            }
+            ul.append(li)
+          }
+          body.append(ul)
+        }
+
+        if (item.note) {
+          const noteEl = document.createElement('p')
+          noteEl.className = 'mb-3 text-secondary'
+          noteEl.textContent = `Ghi chú: “${item.note}”`
+          body.append(noteEl)
+        }
+
+        let avatarCheckbox = null
+        if (item.media?.type) {
+          const mediaUrl = `/api/families/${encodeURIComponent(familyId)}/proposals?attachment=${encodeURIComponent(item.id)}`
+          const mediaBox = document.createElement('div')
+          mediaBox.className = 'mb-3 p-3 rounded border'
+          mediaBox.style.background = 'var(--mh-surface-warm)'
+
+          if (item.media.type.startsWith('image/')) {
+            const img = document.createElement('img')
+            img.src = mediaUrl
+            img.alt = 'Ảnh người thân gửi'
+            img.className = 'img-fluid rounded mb-2'
+            img.style.maxHeight = '260px'
+            mediaBox.append(img)
+
+            if (item.personId) {
+              const checkWrap = document.createElement('label')
+              checkWrap.className = 'form-check mt-2 mb-2'
+              avatarCheckbox = document.createElement('input')
+              avatarCheckbox.type = 'checkbox'
+              avatarCheckbox.className = 'form-check-input'
+              const checkText = document.createElement('span')
+              checkText.className = 'form-check-label fw-semibold'
+              checkText.textContent = 'Đặt ảnh này làm ảnh đại diện trên cây gia phả khi xác nhận'
+              checkWrap.append(avatarCheckbox, checkText)
+              mediaBox.append(checkWrap)
+            }
+          } else if (item.media.type.startsWith('video/')) {
+            const video = document.createElement('video')
+            video.src = mediaUrl
+            video.controls = true
+            video.className = 'w-100 rounded mb-2'
+            video.style.maxHeight = '280px'
+            mediaBox.append(video)
+          } else if (item.media.type.startsWith('audio/')) {
+            const audio = document.createElement('audio')
+            audio.src = mediaUrl
+            audio.controls = true
+            audio.className = 'w-100 mb-2'
+            mediaBox.append(audio)
+          }
+
+          const dlLink = document.createElement('a')
+          dlLink.href = `${mediaUrl}&download=1`
+          dlLink.className = 'btn btn-outline-secondary btn-sm'
+          dlLink.textContent = '⬇️ Tải tệp về máy'
+          mediaBox.append(dlLink)
+          body.append(mediaBox)
+        }
+
+        const actions = document.createElement('div')
+        actions.className = 'd-flex flex-wrap gap-2'
+        const approveBtn = document.createElement('button')
+        approveBtn.type = 'button'
+        approveBtn.className = 'btn btn-primary btn-sm'
+        approveBtn.textContent = item.kind === 'add-relative' ? '✓ Xác nhận & Thêm vào cây' : '✓ Xác nhận cập nhật'
+        const rejectBtn = document.createElement('button')
+        rejectBtn.type = 'button'
+        rejectBtn.className = 'btn btn-outline-danger btn-sm'
+        rejectBtn.textContent = '✕ Từ chối'
+
+        approveBtn.addEventListener('click', async () => {
+          approveBtn.disabled = true
+          rejectBtn.disabled = true
+          try {
+            await apiFetch(`/api/families/${encodeURIComponent(familyId)}/proposals`, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'approve',
+                id: item.id,
+                useAsAvatar: Boolean(avatarCheckbox?.checked),
+              }),
+            })
+            await refreshProposals()
+            await loadTree()
+          } catch (err) {
+            proposalsError.textContent = err instanceof ApiError ? err.message : 'Không thể xác nhận đề xuất.'
+            proposalsError.classList.remove('d-none')
+            approveBtn.disabled = false
+            rejectBtn.disabled = false
+          }
+        })
+
+        rejectBtn.addEventListener('click', async () => {
+          approveBtn.disabled = true
+          rejectBtn.disabled = true
+          try {
+            await apiFetch(`/api/families/${encodeURIComponent(familyId)}/proposals`, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'reject', id: item.id }),
+            })
+            await refreshProposals()
+          } catch (err) {
+            proposalsError.textContent = err instanceof ApiError ? err.message : 'Không thể từ chối đề xuất.'
+            proposalsError.classList.remove('d-none')
+            approveBtn.disabled = false
+            rejectBtn.disabled = false
+          }
+        })
+
+        actions.append(approveBtn, rejectBtn)
+        body.append(actions)
+        card.append(body)
+        proposalsList.append(card)
+      }
+    } catch {
+      // ignore initial count error if R2 unavailable
+    }
+  }
+
+  if (!proposalsInitialized) {
+    proposalsInitialized = true
+    proposalsModal?.addEventListener('show.bs.modal', refreshProposals)
+    shareBtn.addEventListener('click', async () => {
+      shareBtn.disabled = true
+      try {
+        const { token } = await apiFetch(`/api/families/${encodeURIComponent(familyId)}/proposals`, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'create-share' }),
+        })
+        const url = new URL('/suggest.html', location.origin)
+        url.searchParams.set('family', familyId)
+        url.searchParams.set('t', token)
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: `Đề xuất cập nhật gia phả — ${familyNameEl.textContent}`,
+              text: 'Mở đường dẫn này để gửi bổ sung thông tin thành viên hoặc vị trí mộ (không cần đăng nhập):',
+              url: url.href,
+            })
+            setStatus('Đã mở chia sẻ đường dẫn cập nhật.', 'text-success')
+            return
+          } catch (err) {
+            if (err?.name === 'AbortError') return
+          }
+        }
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url.href)
+          setStatus('Đã sao chép link gửi người thân! Dán vào Zalo để cô chú gửi cập nhật (quản trị viên sẽ duyệt).', 'text-success')
+        } else {
+          window.prompt('Sao chép đường dẫn này để gửi qua Zalo:', url.href)
+        }
+      } catch (err) {
+        setStatus(err instanceof ApiError ? err.message : 'Không tạo được link chia sẻ.', 'text-danger')
+      } finally {
+        shareBtn.disabled = false
+      }
+    })
+  }
+
+  refreshProposals()
+}
+
+function renderAnniversaries(people) {
+  const btn = document.getElementById('anniversary-btn')
+  const banner = document.getElementById('anniversary-banner')
+  const bannerText = document.getElementById('anniversary-banner-text')
+  const listEl = document.getElementById('anniversary-list')
+  const emptyEl = document.getElementById('anniversary-empty')
+  if (!btn || !listEl) return
+
+  const items = getUpcomingAnniversaries(people)
+  btn.hidden = false
+  emptyEl.classList.toggle('d-none', items.length > 0)
+
+  const exportAllBtn = document.getElementById('anniversary-export-all')
+  if (exportAllBtn) {
+    exportAllBtn.classList.toggle('d-none', items.length === 0)
+    exportAllBtn.onclick = () => downloadAllAnniversariesIcs(items, familyNameEl.textContent)
+  }
+
+  setupBulkAnniversaryEditor(people)
+
+  const soon = items.filter((item) => item.diffDays <= 30)
+  if (soon.length > 0) {
+    const first = soon[0]
+    const firstDateLabel = first.isLunarHint
+      ? `${formatShortDate(first.day, first.month)} ÂL · DL ${formatSolarFull(first.nextDate)}`
+      : formatShortDate(first.day, first.month)
+    bannerText.textContent = `📅 Sắp tới ngày giỗ: ${first.name} (${firstDateLabel}) — ${formatDaysUntil(first.diffDays)}${soon.length > 1 ? ` (và ${soon.length - 1} ngày giỗ khác trong 30 ngày tới)` : ''}.`
+    banner.classList.remove('d-none')
+  } else {
+    banner.classList.add('d-none')
+  }
+
+  const notifyBtn = document.getElementById('anniversary-notify-btn')
+  const notifyStatus = document.getElementById('anniversary-notify-status')
+  if (notifyBtn && notifyStatus) {
+    const syncNotifyUi = () => {
+      if (!('Notification' in window)) {
+        notifyStatus.textContent = 'Trình duyệt này chưa hỗ trợ thông báo trực tiếp — hãy dùng nút “Lưu lịch điện thoại”.'
+        notifyBtn.hidden = true
+      } else if (Notification.permission === 'granted') {
+        notifyStatus.textContent = '✓ Đã bật thông báo nhắc ngày giỗ trên thiết bị này.'
+        notifyBtn.textContent = '🔔 Đã bật thông báo'
+        notifyBtn.disabled = true
+      } else if (Notification.permission === 'denied') {
+        notifyStatus.textContent = 'Bạn đã chặn thông báo trong cài đặt trình duyệt.'
+        notifyBtn.disabled = true
+      }
+    }
+    syncNotifyUi()
+    if (!notifyBtn.dataset.bound) {
+      notifyBtn.dataset.bound = '1'
+      notifyBtn.addEventListener('click', async () => {
+        const { permission } = await requestAnniversaryNotifications()
+        syncNotifyUi()
+        if (permission === 'granted') {
+          const first = items[0]
+          const msg = first
+            ? `Ngày giỗ gần nhất: ${first.name} (${formatShortDate(first.day, first.month)} · ${formatDaysUntil(first.diffDays)}).`
+            : 'Bạn sẽ nhận được thông báo khi sắp tới ngày giỗ trong gia phả.'
+          showBrowserNotification(`Đã bật nhắc giỗ — ${familyNameEl.textContent}`, msg, location.href)
+        }
+      })
+    }
+  }
+
+  // If notifications are already granted and an anniversary is within 3 days, remind once per day
+  if ('Notification' in window && Notification.permission === 'granted' && items.length > 0 && items[0].diffDays <= 3) {
+    const nowLocal = new Date()
+    const localDay = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`
+    const todayKey = `mh-anniv-notified:${familyId}:${localDay}`
+    if (!localStorage.getItem(todayKey)) {
+      localStorage.setItem(todayKey, '1')
+      const first = items[0]
+      showBrowserNotification(
+        `📅 Nhắc ngày giỗ — ${familyNameEl.textContent}`,
+        `${first.name} (${formatShortDate(first.day, first.month)}) — ${formatDaysUntil(first.diffDays)}.`,
+        location.href
+      )
+    }
+  }
+
+  const genMap = people.length
+    ? getTreeLineage(people, viewerId, { ...familyKinship, style: currentKinshipStyle() }).generations
+    : new Map()
+
+  listEl.replaceChildren()
+  for (const item of items) {
+    const card = document.createElement('div')
+    card.className = 'card'
+    const body = document.createElement('div')
+    body.className = 'card-body d-flex flex-wrap align-items-center justify-content-between gap-3'
+
+    const info = document.createElement('div')
+    const title = document.createElement('div')
+    title.className = 'fw-bold fs-4'
+    const gen = genMap.has(item.id) ? ` · Đời thứ ${genMap.get(item.id)}` : ''
+    title.textContent = `${item.name}${gen}`
+
+    const meta = document.createElement('div')
+    meta.className = 'text-secondary'
+    meta.textContent = item.isLunarHint
+      ? `Ngày giỗ: ${formatShortDate(item.day, item.month)} Âm lịch (Dương lịch: ${formatSolarFull(item.nextDate)}) · ${formatDaysUntil(item.diffDays)}`
+      : `Ngày giỗ: ${formatShortDate(item.day, item.month)} Dương lịch · ${formatDaysUntil(item.diffDays)}`
+    info.append(title, meta)
+
+    const actions = document.createElement('div')
+    actions.className = 'd-flex flex-wrap gap-2'
+
+    const shareBtn = document.createElement('button')
+    shareBtn.type = 'button'
+    shareBtn.className = 'btn btn-outline-primary btn-sm'
+    shareBtn.textContent = '📤 Gửi nhắc Zalo'
+    shareBtn.addEventListener('click', async () => {
+      const dateStr = item.isLunarHint
+        ? `${formatShortDate(item.day, item.month)} Âm lịch (nhằm ngày ${formatSolarFull(item.nextDate)} Dương lịch)`
+        : `${formatShortDate(item.day, item.month)} Dương lịch`
+      const msg = `📅 Nhắc ngày giỗ (${familyNameEl.textContent}):\n${item.name}${gen}\nNgày: ${dateStr} (${formatDaysUntil(item.diffDays)}).`
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `Nhắc ngày giỗ ${item.name}`, text: msg })
+          return
+        } catch (err) {
+          if (err?.name === 'AbortError') return
+        }
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(msg)
+        shareBtn.textContent = '✓ Đã sao chép!'
+        setTimeout(() => { shareBtn.textContent = '📤 Gửi nhắc Zalo' }, 2200)
+      }
+    })
+
+    const icsBtn = document.createElement('button')
+    icsBtn.type = 'button'
+    icsBtn.className = 'btn btn-outline-secondary btn-sm'
+    icsBtn.textContent = '📲 Lưu lịch điện thoại'
+    icsBtn.addEventListener('click', () => downloadAnniversaryIcs(item, familyNameEl.textContent))
+
+    actions.append(shareBtn, icsBtn)
+    body.append(info, actions)
+    card.append(body)
+    listEl.append(card)
+  }
+}
+
+let bulkAnnivBound = false
+let bulkAnnivPeople = []
+const bulkAnnivEdits = new Map()
+
+function setupBulkAnniversaryEditor(people) {
+  bulkAnnivPeople = people
+  const tabView = document.getElementById('anniv-tab-view')
+  const tabBulk = document.getElementById('anniv-tab-bulk')
+  const viewPane = document.getElementById('anniv-view-pane')
+  const bulkPane = document.getElementById('anniv-bulk-pane')
+  const filterEl = document.getElementById('anniv-bulk-filter')
+  const scopeEl = document.getElementById('anniv-bulk-scope')
+  const rowsEl = document.getElementById('anniv-bulk-rows')
+  const dirtyCountEl = document.getElementById('anniv-bulk-dirty-count')
+  const saveBtn = document.getElementById('anniv-bulk-save')
+  const errEl = document.getElementById('anniv-bulk-error')
+  const okEl = document.getElementById('anniv-bulk-success')
+
+  if (!tabBulk || !rowsEl) return
+  tabBulk.hidden = !canManageContributions
+
+  function syncDirtyState() {
+    const count = bulkAnnivEdits.size
+    dirtyCountEl.textContent = count > 0 ? `Đang sửa ${count} thành viên.` : 'Chưa có thay đổi nào.'
+    saveBtn.disabled = count === 0
+    saveBtn.textContent = count > 0 ? `✓ Lưu tất cả thay đổi (${count})` : '✓ Lưu tất cả thay đổi'
+  }
+
+  function renderBulkRows() {
+    const q = searchKey(filterEl.value.trim())
+    const terms = q ? q.split(/\s+/) : []
+    const scope = scopeEl.value
+    const genMap = bulkAnnivPeople.length
+      ? getTreeLineage(bulkAnnivPeople, viewerId, { ...familyKinship, style: currentKinshipStyle() }).generations
+      : new Map()
+
+    const sorted = [...bulkAnnivPeople].sort((a, b) => {
+      const ga = genMap.get(a.id) ?? 99
+      const gb = genMap.get(b.id) ?? 99
+      if (ga !== gb) return ga - gb
+      return personName(a).localeCompare(personName(b), 'vi')
+    })
+
+    rowsEl.replaceChildren()
+    for (const p of sorted) {
+      const name = personName(p)
+      const original = String(p.data?.death || '').trim()
+      const currentVal = bulkAnnivEdits.has(p.id) ? bulkAnnivEdits.get(p.id) : original
+
+      if (scope === 'missing' && currentVal) continue
+      if (scope === 'has' && !currentVal) continue
+      if (terms.length && !terms.every((t) => searchKey(name).includes(t))) continue
+
+      const row = document.createElement('div')
+      row.className = 'd-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded border'
+      row.style.background = 'var(--mh-surface-warm)'
+
+      const labelWrap = document.createElement('div')
+      labelWrap.style.minWidth = '180px'
+      labelWrap.style.flex = '1 1 200px'
+      const nameEl = document.createElement('div')
+      nameEl.className = 'fw-bold'
+      nameEl.textContent = name
+      const subEl = document.createElement('div')
+      subEl.className = 'small text-secondary'
+      const gen = genMap.has(p.id) ? `Đời thứ ${genMap.get(p.id)}` : ''
+      const birth = p.data?.birthday ? `Sinh ${displayDate(p.data.birthday)}` : ''
+      subEl.textContent = [gen, birth].filter(Boolean).join(' · ')
+      labelWrap.append(nameEl, subEl)
+
+      const inputWrap = document.createElement('div')
+      inputWrap.className = 'd-flex align-items-center gap-2'
+      inputWrap.style.flex = '1 1 260px'
+      inputWrap.style.maxWidth = '340px'
+
+      const input = document.createElement('input')
+      input.type = 'text'
+      input.className = 'form-control'
+      input.maxLength = 100
+      input.placeholder = 'VD: 12/03 ÂL hoặc 15/08/1995'
+      input.value = currentVal
+      input.setAttribute('aria-label', `Ngày giỗ của ${name}`)
+
+      const lunarToggle = document.createElement('button')
+      lunarToggle.type = 'button'
+      lunarToggle.className = 'btn btn-sm flex-shrink-0'
+      lunarToggle.title = 'Chuyển đổi giữa Âm lịch và Dương lịch'
+
+      const syncLunarToggle = () => {
+        const lunar = isLunarText(input.value)
+        lunarToggle.className = `btn btn-sm flex-shrink-0 ${lunar ? 'btn-primary' : 'btn-outline-secondary'}`
+        lunarToggle.textContent = lunar ? '🌙 Âm lịch' : '☀️ Dương'
+        lunarToggle.setAttribute('aria-pressed', String(lunar))
+      }
+
+      const commitValue = () => {
+        const next = input.value.trim()
+        if (next === original) bulkAnnivEdits.delete(p.id)
+        else bulkAnnivEdits.set(p.id, next)
+        syncLunarToggle()
+        syncDirtyState()
+      }
+
+      lunarToggle.addEventListener('click', () => {
+        const makeLunar = !isLunarText(input.value)
+        if (input.value.trim()) {
+          input.value = toggleLunarSuffix(input.value, makeLunar)
+          commitValue()
+        } else {
+          lunarToggle.className = `btn btn-sm flex-shrink-0 ${makeLunar ? 'btn-primary' : 'btn-outline-secondary'}`
+          lunarToggle.textContent = makeLunar ? '🌙 Âm lịch' : '☀️ Dương'
+          input.placeholder = makeLunar ? 'VD: 12/03 ÂL' : 'VD: 15/08/1995'
+          input.focus()
+        }
+      })
+
+      input.addEventListener('input', commitValue)
+      syncLunarToggle()
+
+      inputWrap.append(input, lunarToggle)
+      row.append(labelWrap, inputWrap)
+      rowsEl.append(row)
+    }
+
+    if (!rowsEl.childElementCount) {
+      const empty = document.createElement('div')
+      empty.className = 'text-center text-secondary py-3'
+      empty.textContent = 'Không có thành viên nào phù hợp bộ lọc.'
+      rowsEl.append(empty)
+    }
+    syncDirtyState()
+  }
+
+  function setMode(mode) {
+    const isBulk = mode === 'bulk'
+    viewPane.classList.toggle('d-none', isBulk)
+    bulkPane.classList.toggle('d-none', !isBulk)
+    tabView.className = isBulk ? 'btn btn-outline-secondary btn-sm' : 'btn btn-primary btn-sm'
+    tabBulk.className = isBulk ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm'
+    tabView.setAttribute('aria-pressed', String(!isBulk))
+    tabBulk.setAttribute('aria-pressed', String(isBulk))
+    if (isBulk) renderBulkRows()
+  }
+
+  if (!bulkAnnivBound) {
+    bulkAnnivBound = true
+    tabView.addEventListener('click', () => setMode('view'))
+    tabBulk.addEventListener('click', () => setMode('bulk'))
+    filterEl.addEventListener('input', renderBulkRows)
+    scopeEl.addEventListener('change', renderBulkRows)
+
+    bulkPane.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      if (!bulkAnnivEdits.size) return
+      errEl.classList.add('d-none')
+      okEl.classList.add('d-none')
+      saveBtn.disabled = true
+      saveBtn.textContent = 'Đang lưu…'
+
+      const items = [...bulkAnnivEdits.entries()].map(([personId, deathDateText]) => ({ personId, deathDateText }))
+      try {
+        const { updatedCount } = await apiFetch(`/api/families/${encodeURIComponent(familyId)}/proposals`, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'bulk-anniversaries', items }),
+        })
+        bulkAnnivEdits.clear()
+        okEl.textContent = `✓ Đã cập nhật ngày giỗ cho ${updatedCount} thành viên!`
+        okEl.classList.remove('d-none')
+        await loadTree()
+        renderBulkRows()
+      } catch (err) {
+        errEl.textContent = err instanceof ApiError ? err.message : 'Chưa lưu được danh sách ngày giỗ.'
+        errEl.classList.remove('d-none')
+      } finally {
+        syncDirtyState()
+      }
+    })
+  } else if (!bulkPane.classList.contains('d-none')) {
+    renderBulkRows()
+  }
+}
 
 init()

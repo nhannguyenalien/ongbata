@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg">
+  <title>Gửi tư liệu gia đình</title>
+</head>
+<body>
+  <main>
+    <a id="back" hidden>← Quay lại</a>
+    <h1 id="title">Gửi tư liệu gia đình</h1>
+    <p id="status" role="status" aria-live="polite">Đang mở trang…</p>
+    <form id="send" hidden>
+      <p>Gửi ảnh cũ, một đoạn video, hoặc kể lại điều ông bà còn nhớ. Tư liệu sẽ được gửi riêng cho người phụ trách.</p>
+      <label for="sender">Tên người gửi (nếu muốn)</label>
+      <input id="sender" name="sender" maxlength="100">
+      <label for="message">Lời nhắn (nếu muốn)</label>
+      <textarea id="message" name="message" rows="4" maxlength="3000" placeholder="Ví dụ: Ảnh này chụp vào ngày giỗ ông…"></textarea>
+      <label for="media">Ảnh, tệp ghi âm hoặc video</label>
+      <input id="media" name="media" type="file" accept="image/*,audio/*,video/*,.heic,.heif,.mov,.m4a">
+      <small>Mỗi lần gửi một tệp tối đa 20 MB.</small>
+      <button type="button" id="record" hidden>Bắt đầu ghi âm</button>
+      <audio id="playback" controls hidden></audio>
+      <button type="button" id="discard" hidden>Xóa đoạn ghi âm</button>
+      <button type="submit">Gửi cho người phụ trách</button>
+    </form>
+    <form id="propose-member" hidden>
+      <p>Gửi họ tên người thân để người phụ trách tìm hồ sơ trong gia phả và duyệt gắn vào mộ này.</p>
+      <label for="proposedName">Họ tên người được đề xuất</label>
+      <input id="proposedName" name="proposedName" minlength="2" maxlength="100" required>
+      <label for="proposedFamily">Tên gia phả hoặc chi họ (nếu biết)</label>
+      <input id="proposedFamily" name="proposedFamily" maxlength="100">
+      <label for="proposal-message">Thông tin giúp nhận ra người này (nếu có)</label>
+      <textarea id="proposal-message" name="message" rows="3" maxlength="3000" placeholder="Ví dụ như năm sinh hoặc tên cha mẹ"></textarea>
+      <button type="submit">Gửi đề xuất</button>
+    </form>
+    <section id="manage" hidden>
+      <section id="invites" class="panel" hidden>
+        <h2>Xin tư liệu về người thân</h2>
+        <p>Gửi liên kết qua Zalo hoặc tin nhắn. Người nhận có thể gửi tư liệu trong 30 ngày.</p>
+        <button id="create">Tạo liên kết</button>
+        <div id="share-panel" hidden>
+          <label for="link">Liên kết gửi tư liệu</label>
+          <input id="link" readonly>
+          <button id="share">Chia sẻ</button>
+          <button id="copy">Sao chép</button>
+        </div>
+      </section>
+      <details id="revoke-panel" class="panel" hidden>
+        <summary>Thu hồi liên kết đã gửi</summary>
+        <form id="revoke-form">
+          <label for="revoke-link">Dán liên kết cần thu hồi</label>
+          <input type="url" required id="revoke-link">
+          <button type="submit">Thu hồi</button>
+        </form>
+      </details>
+      <h2>Tư liệu đã gửi</h2>
+      <div id="inbox"></div>
+      <button id="more" hidden>Xem thêm</button>
+    </section>
+  </main>
+  <script type="module" src="/src/contribute.js"></script>
+</body>
+</html>

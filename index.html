@@ -3,41 +3,538 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đăng nhập — Gia Phả</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#e96e24" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gia Phả" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Xây dựng cây gia phả dòng họ trực tuyến dễ đọc cho ông bà và con cháu. Tự động gọi đúng thứ bậc, lưu giữ ảnh xưa, bản đồ định vị mộ GPS và không gian 3D nhà thờ tộc, khu mộ miễn phí." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="Gia Phả — Lưu giữ cội nguồn, Nhà thờ tộc & Khu mộ 3D" />
+    <meta property="og:description" content="Tạo cây gia phả miễn phí, tự động gọi đúng thứ bậc dòng họ, bản đồ định vị mộ GPS và không gian 3D nhà thờ tộc, khu mộ cho từng dòng họ." />
+    <meta property="og:image" content="https://family-tree-next.pages.dev/images/hero-family.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Gia Phả — Lưu giữ cội nguồn, kết nối các thế hệ</title>
   </head>
-  <body class="antialiased">
-    <div class="page page-center auth-page">
-      <div class="container container-tight py-4">
-        <div class="text-center mb-4">
-          <a href="/" class="navbar-brand navbar-brand-autodark">Gia Phả</a>
-        </div>
-        <form id="login-form" class="card card-md">
-          <div class="card-body">
-            <h2 class="card-title text-center mb-4">Đăng nhập</h2>
-            <div id="form-error" class="alert alert-danger d-none" role="alert"></div>
-            <div class="mb-3">
-              <label class="form-label">Email</label>
-              <input type="email" name="email" class="form-control" placeholder="you@example.com" autocomplete="email" required />
-            </div>
-            <div class="mb-2">
-              <label class="form-label">Mật khẩu</label>
-              <input type="password" name="password" class="form-control" placeholder="Mật khẩu" autocomplete="current-password" required />
-            </div>
-            <div class="form-footer">
-              <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
-            </div>
-            <div id="google-signin-wrap" class="mt-3 d-none">
-              <div class="hr-text">hoặc</div>
-              <div id="google-signin-btn" class="d-flex justify-content-center"></div>
-            </div>
+  <body class="antialiased mh-home-body">
+    <!-- Top Header -->
+    <header class="mh-shell">
+      <div class="container-xl">
+        <div class="mh-topbar">
+          <div class="d-flex align-items-center gap-4">
+            <a href="/" class="mh-brand">
+              <span class="mh-brand-mark" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 64 64" fill="none"><path d="M12 24C19 22 25.5 18 32 13C38.5 18 45 22 52 24" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 25V52M32 40L19 31M32 40L45 31" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="25" r="4.5" fill="currentColor"/><circle cx="19" cy="31" r="4" fill="currentColor"/><circle cx="45" cy="31" r="4" fill="currentColor"/></svg>
+              </span>
+              <span class="mh-brand-text">
+                <span class="mh-brand-name">Gia Phả</span>
+                <span class="mh-brand-tagline">Lưu giữ cội nguồn</span>
+              </span>
+            </a>
+            <nav class="mh-desktop-nav" aria-label="Điều hướng trang chủ">
+              <ul class="mh-nav-list">
+                <li><a class="mh-nav-link" href="#tinh-nang">Tính năng</a></li>
+                <li><a class="mh-nav-link" href="#so-do-gia-pha">Thử gia phả</a></li>
+                <li><a class="mh-nav-link" href="#trai-nghiem-3d">Trải nghiệm 3D</a></li>
+                <li><a class="mh-nav-link" href="#ban-do-mo">Bản đồ mộ</a></li>
+                <li><a class="mh-nav-link" href="#bang-gia">Bảng giá</a></li>
+              </ul>
+            </nav>
           </div>
-        </form>
-        <div class="text-center text-secondary mt-3">
-          Chưa có tài khoản? <a id="register-link" href="/register.html">Đăng ký</a>
+
+          <div class="mh-shell-tools">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-pwa-install hidden title="Cài Gia Phả vào màn hình chính">
+              📲 Cài app
+            </button>
+            <div class="mh-font-control" role="group" aria-label="Cỡ chữ hiển thị" title="Chỉnh cỡ chữ cho dễ đọc">
+              <button type="button" class="mh-font-btn" data-scale="normal" aria-pressed="true" title="Cỡ chữ bình thường">A</button>
+              <button type="button" class="mh-font-btn" data-scale="large" aria-pressed="false" title="Cỡ chữ lớn">A+</button>
+              <button type="button" class="mh-font-btn" data-scale="xlarge" aria-pressed="false" title="Cỡ chữ rất lớn">A++</button>
+            </div>
+            <a href="/register.html" class="btn btn-primary btn-sm">Tạo tài khoản</a>
+          </div>
         </div>
       </div>
-    </div>
+    </header>
+
+    <main>
+      <!-- Full-Bleed Cinematic Video Hero Banner (MyHeritage Style) -->
+      <section class="mh-video-hero">
+        <video
+          id="hero-video"
+          class="mh-hero-video"
+          autoplay
+          muted
+          loop
+          playsinline
+          poster="/images/hero-family.jpg"
+          aria-hidden="true"
+        >
+          <source src="/hero-banner.mp4" type="video/mp4" />
+        </video>
+        <div class="mh-hero-scrim" aria-hidden="true"></div>
+
+        <div class="mh-video-hero-inner">
+          <div class="container-xl">
+            <div class="mh-hero-grid">
+              <div>
+                <div class="mh-hero-pill">Dành cho gia đình &amp; dòng họ Việt Nam</div>
+                <h1 class="mh-hero-title">
+                  Khám phá và gìn giữ <span>câu chuyện dòng họ</span> của bạn
+                </h1>
+                <p class="mh-hero-lead">
+                  Xây dựng cây gia phả to rõ, dễ đọc cho cả ông bà và con cháu. Tự động gọi đúng thứ bậc dòng họ, lưu giữ ảnh xưa và bản đồ phần mộ tổ tiên cho mai sau.
+                </p>
+
+                <ul class="mh-hero-checks">
+                  <li>Chữ to rõ, tự tính xưng hô</li>
+                  <li>Miễn phí 3D Nhà thờ &amp; Khu mộ</li>
+                  <li>Bản đồ định vị mộ GPS</li>
+                </ul>
+
+                <div class="mh-hero-actions">
+                  <a href="/register.html" class="btn btn-primary btn-lg">Bắt đầu miễn phí →</a>
+                  <a href="#trai-nghiem-3d" class="btn btn-outline-light btn-lg">🏛️ Trải nghiệm 3D ngay</a>
+                  <button id="hero-video-toggle" type="button" class="mh-video-toggle" aria-pressed="false">
+                    ⏸ Tạm dừng video nền
+                  </button>
+                </div>
+              </div>
+
+              <!-- Floating Login Card -->
+              <div id="dang-nhap">
+                <div id="already-signed-in" class="mh-loggedin-banner d-none">
+                  <div class="fw-bold mb-2">Bạn đang đăng nhập bằng <span id="signed-in-email"></span></div>
+                  <a href="/trees.html" class="btn btn-primary w-100">Mở cây gia phả của tôi →</a>
+                </div>
+
+                <form id="login-form" class="card card-md mh-auth-card">
+                  <div class="card-body">
+                    <h2 class="card-title text-center mb-1">Đăng nhập</h2>
+                    <p class="text-secondary text-center mb-4">Vào xem và cập nhật cây gia phả của gia đình</p>
+                    <div id="form-error" class="alert alert-danger d-none" role="alert"></div>
+                    <div class="mb-3">
+                      <label class="form-label">Địa chỉ Email</label>
+                      <input type="email" name="email" class="form-control" placeholder="ví dụ: nguyenvana@gmail.com" autocomplete="email" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Mật khẩu</label>
+                      <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu của bạn" autocomplete="current-password" required />
+                    </div>
+                    <div class="form-footer mt-4">
+                      <button type="submit" class="btn btn-primary btn-lg w-100">Đăng nhập</button>
+                    </div>
+                    <div id="google-signin-wrap" class="mt-4 d-none">
+                      <div class="hr-text">hoặc đăng nhập nhanh bằng</div>
+                      <div id="google-signin-btn" class="d-flex justify-content-center"></div>
+                    </div>
+                  </div>
+                </form>
+                <div class="mh-auth-switch">
+                  Chưa có tài khoản? <a id="register-link" href="/register.html">Tạo tài khoản miễn phí</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature Overview Grid -->
+      <section id="tinh-nang" class="mh-section mh-section-alt">
+        <div class="container-xl">
+          <div class="mh-section-head">
+            <span class="mh-story-eyebrow">Trọn bộ công cụ cho dòng họ Việt</span>
+            <h2 class="mh-section-title">Mọi thứ gia đình cần để lưu giữ cội nguồn</h2>
+            <p class="mh-section-desc">Thiết kế chữ to rõ, dịu mắt cho ông bà lớn tuổi — đầy đủ tính năng hiện đại cho con cháu ở xa.</p>
+          </div>
+          <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+              <div class="mh-feature-card">
+                <div class="mh-feature-icon" aria-hidden="true">🌳</div>
+                <h3>Cây gia phả &amp; Xưng hô tự động</h3>
+                <p>Phân màu Nam – Nữ rõ ràng, tự tính đúng vai vế Ông nội, Bà ngoại, Bố chồng, Cháu nội theo người đang xem.</p>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+              <div class="mh-feature-card">
+                <div class="mh-feature-icon" aria-hidden="true">🏛️</div>
+                <h3>Nhà thờ tộc &amp; Khu mộ 3D miễn phí</h3>
+                <p>Mặc định miễn phí 3 mẫu 3D: Nhà thờ 3 gian (24 bài vị), Khu mộ gia tộc (16 mộ), Khu đại tộc (32 mộ) gắn tên từng thành viên.</p>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+              <div class="mh-feature-card">
+                <div class="mh-feature-icon" aria-hidden="true">📍</div>
+                <h3>Bản đồ định vị mộ GPS</h3>
+                <p>Lưu tọa độ từng phần mộ trên bản đồ trực quan, con cháu đi xa mở 1 chạm là có chỉ đường Google Maps tới tận nơi.</p>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+              <div class="mh-feature-card">
+                <div class="mh-feature-icon" aria-hidden="true">📷</div>
+                <h3>Gửi ảnh &amp; lời kể qua 1 link Zalo</h3>
+                <p>Người thân không cần đăng nhập vẫn có thể gửi ảnh xưa, video, ghi âm kỷ niệm về hộp thư để trưởng họ duyệt lưu.</p>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+              <div class="mh-feature-card">
+                <div class="mh-feature-icon" aria-hidden="true">📄</div>
+                <h3>Xuất sơ đồ PDF khổ lớn A3/A4</h3>
+                <p>In sơ đồ gia phả sắc nét đóng khung treo tại nhà thờ họ hoặc gửi tặng từng gia đình trong dịp giỗ chạp, lễ Tết.</p>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+              <div class="mh-feature-card">
+                <div class="mh-feature-icon" aria-hidden="true">📲</div>
+                <h3>Nhắc ngày giỗ &amp; Cài như App</h3>
+                <p>Tự động tổng hợp lịch ngày giỗ sắp tới và cài trực tiếp lên màn hình chính điện thoại cho ông bà mở xem 1 chạm.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editorial Section 1: Real Interactive 4-Generation 26-Member Family Tree Demo -->
+      <section id="so-do-gia-pha" class="mh-section">
+        <div class="container-xl">
+          <div class="mh-section-head">
+            <span class="mh-story-eyebrow">Trải nghiệm bản thật · Không cần đăng nhập</span>
+            <h2 class="mh-section-title">Cây gia phả 4 đời (26 thành viên) — Y hệt giao diện sử dụng thật</h2>
+            <p class="mh-section-desc">
+              Bấm vào từng thành viên để xem đầy đủ tiểu sử, nghề nghiệp, nơi sinh, ngày giỗ. Đổi ô <strong>“Bạn là ai trong gia phả”</strong> để xem hệ thống tự động gọi đúng Cụ nội, Ông nội, Bác, Chú, Cô, Con dâu, Cháu nội theo từng đời!
+            </p>
+          </div>
+
+          <div class="mh-imperial-scroll">
+            <div class="mh-scroll-roller is-top" aria-hidden="true"></div>
+            <div class="mh-scroll-body">
+              <div class="mh-scroll-side is-left" aria-hidden="true"></div>
+              <div class="mh-scroll-center">
+                <div class="mh-scroll-header">
+                  <div class="mh-scroll-header-info">
+                    <span class="badge bg-orange-lt text-orange">4 Đời · 26 thành viên mẫu</span>
+                    <span class="mh-scroll-title">Tờ Sớ Gia Phả — Họ Nguyễn Văn</span>
+                    <span class="text-secondary small">Bấm vào từng thẻ để xem chi tiết · Đổi ô “Bạn là ai” để xem xưng hô tự động</span>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <a href="/tree.html?demo=1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                      Mở toàn màn hình ↗
+                    </a>
+                    <a href="/register.html" class="btn btn-sm btn-primary">
+                      Tạo cây gia phả thật miễn phí →
+                    </a>
+                  </div>
+                </div>
+                <div class="mh-tree-demo-frame-wrap">
+                  <iframe
+                    id="demo-tree-iframe"
+                    title="Trải nghiệm cây gia phả thật 4 đời 26 thành viên"
+                    src="/tree.html?demo=1&embed=1"
+                    loading="lazy"
+                    scrolling="no"
+                    allow="fullscreen"
+                  ></iframe>
+                </div>
+              </div>
+              <div class="mh-scroll-side is-right" aria-hidden="true"></div>
+            </div>
+            <div class="mh-scroll-roller is-bottom" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Interactive 3D Ancestral Temple & Graveyard Sandbox -->
+      <section id="trai-nghiem-3d" class="mh-section mh-section-alt">
+        <div class="container-xl">
+          <div class="mh-section-head">
+            <span class="mh-story-eyebrow">Trải nghiệm 3D trực tiếp · Mặc định miễn phí</span>
+            <h2 class="mh-section-title">Thử khắc tên dòng họ của bạn lên Nhà thờ tộc &amp; Khu mộ 3D</h2>
+            <p class="mh-section-desc">
+              Nhập tên dòng họ, chọn mẫu 3D bên dưới — xoay, phóng to, đi bộ tham quan và bấm vào từng bài vị / phần mộ để xem tên tổ tiên và thắp hương tưởng niệm.
+            </p>
+          </div>
+
+          <div class="card mh-3d-demo-card">
+            <div class="card-body">
+              <div class="mh-3d-demo-toolbar">
+                <form id="demo-3d-form" class="mh-3d-clan-input">
+                  <label for="demo-clan-name" class="form-label mb-0 fw-semibold">Tên dòng họ thử:</label>
+                  <input
+                    id="demo-clan-name"
+                    type="text"
+                    class="form-control form-control-sm"
+                    value="Họ Nguyễn Gia"
+                    maxlength="50"
+                    placeholder="VD: Họ Trần Văn"
+                  />
+                  <button type="submit" class="btn btn-primary btn-sm">Khắc lên 3D</button>
+                </form>
+
+                <div class="mh-3d-site-tabs" role="group" aria-label="Chọn mẫu 3D trải nghiệm">
+                  <button type="button" class="btn btn-sm btn-primary demo-3d-tab" data-site="temple" aria-pressed="true">
+                    🏛️ Nhà thờ tộc (3 gian)
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-primary demo-3d-tab" data-site="standard-plot" aria-pressed="false">
+                    ⛩️ Khu mộ gia tộc (16 mộ)
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-primary demo-3d-tab" data-site="grand-plot" aria-pressed="false">
+                    🌿 Khu lăng mộ đại tộc (32 mộ)
+                  </button>
+                </div>
+
+                <a id="demo-3d-open-full" href="/heritage.html?site=temple&share=1&demoClan=H%E1%BB%8D%20Nguy%E1%BB%85n%20Gia" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                  Mở toàn màn hình ↗
+                </a>
+              </div>
+
+              <div class="mh-3d-demo-frame-wrap">
+                <iframe
+                  id="demo-3d-iframe"
+                  title="Trải nghiệm không gian 3D Nhà thờ tộc và Khu mộ"
+                  src="/heritage.html?site=temple&share=1&embed=1&demoClan=H%E1%BB%8D%20Nguy%E1%BB%85n%20Gia"
+                  loading="lazy"
+                  scrolling="no"
+                  allow="fullscreen"
+                ></iframe>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+                <span class="text-secondary small">
+                  Mẹo: Kéo chuột / chạm tay để xoay 360°, bấm vào từng <strong>Bài vị / Phần mộ</strong> để xem tên thành viên &amp; thắp hương trực tiếp.
+                </span>
+                <a href="/register.html" class="btn btn-primary btn-sm">Áp dụng 3D miễn phí cho gia phả của tôi →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Interactive GPS Tomb Map Demo -->
+      <section id="ban-do-mo" class="mh-section">
+        <div class="container-xl">
+          <div class="mh-section-head">
+            <span class="mh-story-eyebrow">Định vị GPS chính xác · Chỉ đường 1 chạm</span>
+            <h2 class="mh-section-title">Trải nghiệm Bản đồ định vị mộ tổ tiên trực tiếp</h2>
+            <p class="mh-section-desc">
+              Tìm tên ông bà ở cột trái hoặc bấm trực tiếp vào từng điểm ghim trên bản đồ — xem khoảng cách, bấm <strong>Chỉ đường Google Maps</strong> tới tận nơi, hoặc thử ghim vị trí mộ mới ngay trên bản đồ.
+            </p>
+          </div>
+
+          <div class="card mh-3d-demo-card">
+            <div class="card-body">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="badge bg-green-lt text-green">Đầy đủ tính năng GPS</span>
+                  <span class="text-secondary small">Tìm theo tên · Xem vị trí của bạn · Chỉ đường Google Maps · Ghim tọa độ mộ mới</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <a href="/tomb-map.html?demo=1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                    Mở toàn màn hình ↗
+                  </a>
+                  <a href="/register.html" class="btn btn-sm btn-primary">
+                    Tạo bản đồ mộ cho dòng họ miễn phí →
+                  </a>
+                </div>
+              </div>
+
+              <div class="mh-tomb-demo-frame-wrap">
+                <iframe
+                  id="demo-tomb-iframe"
+                  title="Trải nghiệm bản đồ định vị mộ GPS"
+                  src="/tomb-map.html?demo=1&embed=1"
+                  loading="lazy"
+                  scrolling="no"
+                  allow="geolocation; fullscreen"
+                ></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editorial Section 2: Preserving Photos & Voice Stories -->
+      <section id="ky-niem-gia-dinh" class="mh-section mh-section-alt">
+        <div class="container-xl">
+          <div class="mh-story-grid">
+            <div>
+              <span class="mh-story-eyebrow">Ký ức &amp; Tư liệu gia đình</span>
+              <h2 class="mh-story-title">Lưu giữ ảnh cũ và lời kể của ông bà trước khi phai mờ</h2>
+              <p class="mh-story-text">
+                Những tấm ảnh đen trắng, những câu chuyện thời trẻ của ông bà là báu vật vô giá của gia đình. Chỉ cần gửi một đường dẫn qua Zalo, người thân ở bất cứ đâu cũng có thể gửi ảnh hoặc ghi âm lời kể mà không cần tạo tài khoản.
+              </p>
+              <ul class="mh-story-list">
+                <li>Gửi ảnh cũ, video hoặc ghi âm giọng nói trực tiếp ngay trên điện thoại.</li>
+                <li>Tư liệu gửi về hộp thư riêng để người phụ trách kiểm duyệt và lưu giữ an toàn.</li>
+                <li>Cập nhật ảnh đại diện từng thành viên rõ nét ngay trên sơ đồ gia phả.</li>
+              </ul>
+            </div>
+
+            <div class="mh-photo-frame mh-story-media-first-mobile">
+              <img
+                src="/images/feature-memories.jpg"
+                alt="Bàn tay bà và cháu cùng nâng niu những tấm ảnh gia đình xưa bên ấm trà sen"
+                loading="lazy"
+              />
+              <span class="mh-photo-caption">Gìn giữ ảnh xưa &amp; lời kể kỷ niệm</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editorial Section 3: Tomb Map & 3D Ancestral Memorial -->
+      <section class="mh-section">
+        <div class="container-xl">
+          <div class="mh-story-grid">
+            <div class="mh-photo-frame">
+              <img
+                src="/images/feature-ancestral.jpg"
+                alt="Không gian khuôn viên nhà thờ họ và hàng cây sứ rợp bóng trong nắng sớm bình yên"
+                loading="lazy"
+              />
+              <span class="mh-photo-caption">Bản đồ phần mộ &amp; không gian tưởng niệm 3D</span>
+            </div>
+
+            <div>
+              <span class="mh-story-eyebrow">Uống nước nhớ nguồn</span>
+              <h2 class="mh-story-title">Bản đồ phần mộ &amp; khu tưởng niệm tổ tiên 3D</h2>
+              <p class="mh-story-text">
+                Con cháu đi làm ăn xa luôn dễ dàng tìm đúng vị trí từng phần mộ tổ tiên mỗi dịp Thanh Minh, ngày giỗ hay ngày Tết — kèm chỉ đường đi bộ chi tiết trên Google Maps.
+              </p>
+              <ul class="mh-story-list">
+                <li>Tìm kiếm phần mộ nhanh theo họ tên trên bản đồ trực quan.</li>
+                <li>Một chạm mở chỉ đường đi bộ qua Google Maps tới tận nơi.</li>
+                <li>Tham quan không gian tưởng niệm gia tộc 3D trang nghiêm, gần gũi.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Simple Steps Section -->
+      <section id="cach-bat-dau" class="mh-section mh-section-alt">
+        <div class="container-xl">
+          <div class="mh-section-head">
+            <h2 class="mh-section-title">Bắt đầu thật đơn giản chỉ với 3 bước</h2>
+            <p class="mh-section-desc">Không cần rành công nghệ — bạn có thể tạo cây gia phả đầu tiên chỉ trong vài phút.</p>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-md-4">
+              <div class="mh-step-card">
+                <div class="mh-step-num">1</div>
+                <h3>Tạo tài khoản &amp; đặt tên gia phả</h3>
+                <p>Đăng ký miễn phí bằng email hoặc Google, sau đó đặt tên dòng họ hoặc chi họ của gia đình bạn.</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="mh-step-card">
+                <div class="mh-step-num">2</div>
+                <h3>Thêm ông bà, cha mẹ &amp; con cháu</h3>
+                <p>Nhấn dấu <strong>+</strong> ngay bên dưới mỗi thẻ thành viên để thêm Cha, Mẹ, Con hoặc Vợ/Chồng. Mọi thay đổi được lưu tự động.</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="mh-step-card">
+                <div class="mh-step-num">3</div>
+                <h3>Mời người thân cùng xem &amp; gìn giữ</h3>
+                <p>Mời anh chị em, con cháu tham gia xem cây gia phả, bổ sung ảnh đại diện hoặc tải bản PDF in lưu giữ.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Preview Section -->
+      <section id="bang-gia" class="mh-section">
+        <div class="container-xl">
+          <div class="mh-section-head">
+            <span class="mh-story-eyebrow">Chi phí minh bạch</span>
+            <h2 class="mh-section-title">Bắt đầu miễn phí — Nâng cấp chỉ từ 25.000đ/tháng</h2>
+            <p class="mh-section-desc">Các mẫu 3D nhà thờ tộc &amp; khu mộ căn bản luôn miễn phí. Chỉ trả phí khi dòng họ có quy mô lớn hoặc đặt dựng 3D thực tế riêng.</p>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-md-4">
+              <div class="card mh-plan-card">
+                <div class="card-body d-flex flex-column">
+                  <span class="badge bg-secondary-lt text-secondary align-self-start mb-2">Khởi đầu</span>
+                  <h3 class="card-title mb-1">Miễn phí</h3>
+                  <div class="mh-plan-price">0đ <span class="mh-plan-unit">/ mãi mãi</span></div>
+                  <div class="mh-plan-subprice">Không cần thẻ thanh toán</div>
+                  <ul class="mh-plan-features">
+                    <li><span>Tối đa <strong>2</strong> cây gia phả (đủ bên Nội &amp; bên Ngoại)</span></li>
+                    <li><span>Tối đa <strong>150</strong> thành viên / cây</span></li>
+                    <li><span><strong>Miễn phí</strong> 3 mẫu 3D Nhà thờ &amp; Khu mộ Cung Đình Huế</span></li>
+                    <li><span>Bản đồ định vị mộ GPS, xuất PDF &amp; chia sẻ link</span></li>
+                  </ul>
+                  <a href="/register.html" class="btn btn-outline-primary w-100 mt-auto">Tạo tài khoản miễn phí</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="card mh-plan-card is-featured">
+                <div class="card-body d-flex flex-column">
+                  <span class="badge bg-orange-lt text-orange align-self-start mb-2">Phổ biến nhất · Tiết kiệm 50%</span>
+                  <h3 class="card-title mb-1">Gia Tộc (Premium)</h3>
+                  <div class="mh-plan-price">25.000đ <span class="mh-plan-unit">/ tháng</span></div>
+                  <div class="mh-plan-subprice">
+                    Thanh toán năm: <s class="text-muted">600.000đ</s> <strong>300.000đ/năm</strong> · Hoặc <strong>50.000đ/tháng</strong>
+                  </div>
+                  <ul class="mh-plan-features">
+                    <li><span>Tối đa <strong>10</strong> cây gia phả</span></li>
+                    <li><span><strong>Không giới hạn</strong> thành viên / cây</span></li>
+                    <li><span>Xuất <strong>PDF khổ A3/A4</strong> sắc nét, lưu trữ ảnh/video kỷ niệm lớn</span></li>
+                    <li><span>Thanh toán nhanh qua <strong>Whop</strong> (Visa / Mastercard / Apple Pay)</span></li>
+                  </ul>
+                  <a href="/plans.html" class="btn btn-primary w-100 mt-auto">Xem gói &amp; Nâng cấp qua Whop →</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="card mh-plan-card">
+                <div class="card-body d-flex flex-column">
+                  <span class="badge bg-green-lt text-green align-self-start mb-2">Dịch vụ theo yêu cầu</span>
+                  <h3 class="card-title mb-1">Thiết kế 3D riêng</h3>
+                  <div class="mh-plan-price">3 – 10 triệu <span class="mh-plan-unit">/ trọn gói</span></div>
+                  <div class="mh-plan-subprice">Thanh toán 1 lần theo quy mô dòng họ</div>
+                  <ul class="mh-plan-features">
+                    <li><span>Dựng 3D chuẩn thực tế <strong>Nhà thờ tộc &amp; Khu lăng mộ</strong> từ ảnh/video quay thực địa</span></li>
+                    <li><span>Liên kết từng phần mộ, bài vị với cây gia phả &amp; bản đồ GPS</span></li>
+                    <li><span>Tặng kèm <strong>1 năm gói Gia Tộc (Premium)</strong> với gói quần thể trọn bộ</span></li>
+                  </ul>
+                  <a href="/plans.html#design-request-card" class="btn btn-outline-primary w-100 mt-auto">Đăng ký tư vấn thiết kế 3D</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing Editorial CTA -->
+      <section class="mh-section">
+        <div class="container-xl">
+          <div class="mh-cta-banner">
+            <h2>Lưu giữ ký ức hôm nay, trao truyền cho thế hệ mai sau</h2>
+            <p>Bắt đầu miễn phí với tối đa 2 cây gia phả (150 thành viên/cây) và 3 mẫu không gian 3D Cung Đình Huế.</p>
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+              <a href="/register.html" class="btn btn-primary btn-lg">Tạo cây gia phả miễn phí →</a>
+              <a href="#dang-nhap" class="btn btn-outline-light btn-lg">Đăng nhập ngay</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mh-footer">
+      <div class="container-xl d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="fw-semibold text-body">Gia Phả — Lưu giữ cội nguồn gia đình Việt</div>
+        <div>Thiết kế dễ đọc, thân thiện cho mọi thế hệ.</div>
+      </div>
+    </footer>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

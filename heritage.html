@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>Không gian 3D — Gia Phả</title>
+  </head>
+  <body>
+    <div id="app-shell"></div>
+    <main class="heritage">
+      <a class="heritage-back" href="/trees.html" hidden>← Cây gia phả của tôi</a>
+      <p id="heritage-status" role="status">Đang tải không gian 3D…</p>
+      <section id="heritage-content" hidden>
+        <div id="heritage-family-bar" class="heritage-family-bar" hidden>
+          <label for="heritage-family-select" class="form-label mb-0 fw-semibold">Gia phả đang áp dụng:</label>
+          <select id="heritage-family-select" class="form-select form-select-sm"></select>
+        </div>
+        <nav class="heritage-sites" aria-label="Chọn mẫu không gian 3D miễn phí">
+          <a href="/heritage.html?site=temple" data-site="temple">🏛️ Nhà thờ tộc (3 gian)</a>
+          <a href="/heritage.html?site=standard-plot" data-site="standard-plot">⛩️ Khu mộ gia tộc (16 mộ)</a>
+          <a href="/heritage.html?site=grand-plot" data-site="grand-plot">🌿 Khu lăng mộ đại tộc (32 mộ)</a>
+          <a href="/heritage.html?site=clan-plot" data-site="clan-plot" data-private-site hidden>★ Khu mộ tộc riêng (13 mộ)</a>
+          <a href="/heritage.html?site=original" data-site="original" data-private-site hidden>★ Khu 44 mộ riêng</a>
+        </nav>
+        <header class="heritage-heading">
+          <h1 id="heritage-title"></h1>
+          <p id="heritage-description">44 ngôi mộ · Bố cục dựng theo ảnh tham chiếu</p>
+          <nav class="heritage-jumps" aria-label="Tham quan và góp ý" hidden>
+            <a href="#heritage-tour">Khám phá</a>
+            <a href="#heritage-feedback">Góp ý</a>
+            <a id="plot-contribute">Gửi tư liệu</a>
+            <a id="plot-inbox" href="/contribute.html?manage=clan-plot" hidden>Hộp thư tư liệu</a>
+          </nav>
+        </header>
+        <p id="heritage-render-error" role="status" hidden></p>
+        <div class="heritage-viewer">
+          <div class="heritage-toolbar">
+            <div class="heritage-controls" role="group" aria-label="Điều khiển chính">
+              <button type="button" class="heritage-btn-primary" data-autotour aria-pressed="false">▶ Tham quan</button>
+              <button type="button" class="heritage-btn-incense" data-incense>🕯️ Thắp hương</button>
+              <button type="button" class="heritage-btn-incense" data-incense-all hidden>🙏 Thắp toàn bộ bài vị</button>
+              <button type="button" data-walk aria-pressed="false">🚶 Đi bộ</button>
+              <select id="heritage-grave" aria-label="Tìm vị trí theo số" hidden>
+                <option value="">Tìm theo số / tên</option>
+              </select>
+              <details class="heritage-more-controls">
+                <summary>Góc nhìn &amp; Thêm ▾</summary>
+                <div class="heritage-more-menu">
+                  <button type="button" data-view="overview">Tổng quan</button>
+                  <button type="button" data-view="gate">Cổng vào</button>
+                  <button type="button" data-view="graves">Trung tâm</button>
+                  <button type="button" data-view="screen">Bia / Hoành phi</button>
+                  <button type="button" data-mood>🌅 Ánh sáng</button>
+                  <button type="button" data-zoom="in" aria-label="Phóng to">Phóng to +</button>
+                  <button type="button" data-zoom="out" aria-label="Thu nhỏ">Thu nhỏ −</button>
+                  <button type="button" data-share hidden>📤 Chia sẻ 3D</button>
+                </div>
+              </details>
+              <button type="button" data-fullscreen aria-pressed="false">⛶ Toàn màn hình</button>
+            </div>
+          </div>
+          <dialog id="grave-member-dialog" aria-labelledby="grave-member-title">
+            <h2 id="grave-member-title"></h2>
+            <form id="grave-member-search">
+              <label for="grave-member-name">Tên thành viên trong gia phả</label>
+              <div class="grave-member-actions">
+                <input id="grave-member-name" type="search" required minlength="2" maxlength="100" placeholder="Ví dụ Nguyễn Văn An" autofocus>
+                <button type="submit">Tìm</button>
+              </div>
+            </form>
+            <p id="grave-member-status" role="status"></p>
+            <ul id="grave-member-results"></ul>
+            <p id="grave-member-selection" hidden></p>
+            <div class="grave-member-actions">
+              <button type="button" id="grave-member-save" hidden>Gắn vào mộ</button>
+              <button type="button" id="grave-member-remove" hidden>Bỏ gắn</button>
+              <button type="button" id="grave-member-close">Đóng</button>
+            </div>
+          </dialog>
+          <div class="heritage-share-result">
+            <p id="heritage-share-status" role="status" hidden></p>
+            <input id="heritage-share-url" type="url" readonly aria-label="Liên kết công khai" hidden>
+          </div>
+          <div class="heritage-stage">
+            <div id="heritage-canvas" aria-label="Mô hình tương tác khu mộ"></div>
+            <div id="heritage-incense-toast" class="heritage-incense-toast" role="status" hidden></div>
+            <div id="heritage-tour-caption" class="heritage-tour-caption" role="status" aria-live="polite" hidden></div>
+            <div class="heritage-walk-pad" aria-label="Điều khiển nhân vật" role="group" hidden>
+              <button type="button" data-move="up" aria-label="Đi tới">↑</button>
+              <button type="button" data-move="left" aria-label="Đi trái">←</button>
+              <button type="button" data-move="down" aria-label="Đi lùi">↓</button>
+              <button type="button" data-move="right" aria-label="Đi phải">→</button>
+            </div>
+            <div class="heritage-plaque" role="status" hidden></div>
+          </div>
+        </div>
+        <section class="heritage-panel" id="heritage-member-roster" aria-labelledby="roster-title" hidden>
+          <h2 id="roster-title" class="mb-1">👥 Thành viên gia phả trên mô hình 3D</h2>
+          <p id="heritage-roster-summary" class="text-secondary mb-3"></p>
+          <div id="heritage-roster-list" class="heritage-roster-list"></div>
+        </section>
+        <section class="heritage-panel" id="heritage-guestbook" aria-labelledby="guestbook-title">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h2 id="guestbook-title" class="mb-1">🕯️ Sổ tưởng niệm &amp; Dâng hương từ xa</h2>
+              <p class="text-secondary mb-0" id="guestbook-count">Đang tải lượt dâng hương của con cháu…</p>
+            </div>
+          </div>
+          <form id="incense-form" class="row g-2 align-items-end mb-3">
+            <div class="col-sm-4">
+              <label for="incense-sender" class="form-label mb-1">Tên của bạn</label>
+              <input id="incense-sender" type="text" class="form-control" placeholder="VD: Cháu Minh (TP.HCM)" maxlength="80" />
+            </div>
+            <div class="col-sm-5">
+              <label for="incense-message" class="form-label mb-1">Lời tưởng niệm / cầu chúc (tùy chọn)</label>
+              <input id="incense-message" type="text" class="form-control" placeholder="VD: Kính nhớ ông bà, cầu chúc gia đình bình an" maxlength="240" />
+            </div>
+            <div class="col-sm-3">
+              <button type="submit" id="incense-submit" class="btn btn-primary w-100">🕯️ Thắp hương</button>
+              <button type="button" id="incense-all-btn" class="btn btn-outline-primary btn-sm w-100 mt-2" hidden>🙏 Thắp toàn bộ bài vị</button>
+            </div>
+          </form>
+          <div id="guestbook-list" class="d-flex flex-column gap-2"></div>
+        </section>
+        <section class="heritage-panel" id="heritage-tour" aria-labelledby="tour-title" hidden>
+          <h2 id="tour-title">Khám phá khu mộ</h2>
+          <p id="tour-progress" role="status"></p>
+          <div class="heritage-tour-stops" role="group" aria-label="Điểm tham quan">
+            <button type="button" data-stop="gate" aria-pressed="false">Cổng và câu đối</button>
+            <button type="button" data-stop="graves" aria-pressed="false">Các dãy mộ</button>
+            <button type="button" data-stop="screen" aria-pressed="false">Bình phong và bia tộc</button>
+          </div>
+          <p id="tour-story" aria-live="polite"></p>
+          <button type="button" id="tour-view" hidden>Xem góc này trong 3D ↑</button>
+          <a id="tour-contribute" hidden>Gửi tư liệu về điểm này</a>
+        </section>
+        <p class="heritage-help">Kéo để xoay góc nhìn • Chạm vào từng bia mộ để xem thông tin hoặc thắp hương tưởng niệm • Bấm “Tham quan tự động” để xem không cần điều khiển.</p>
+        <section class="heritage-panel" id="heritage-feedback" aria-labelledby="feedback-title" hidden>
+          <h2 id="feedback-title">Đóng góp ý kiến</h2>
+          <p>Bạn thấy chi tiết nào cần sửa hoặc có câu chuyện muốn bổ sung? Góp ý sẽ được gửi riêng cho người phụ trách khu mộ.</p>
+          <form id="feedback-form">
+            <label for="feedback-topic">Chủ đề</label>
+            <select id="feedback-topic" name="topic">
+              <option value="model">Chi tiết mô hình</option>
+              <option value="history">Thông tin về khu mộ</option>
+              <option value="experience">Trải nghiệm tham quan</option>
+              <option value="other">Ý kiến khác</option>
+            </select>
+            <label for="feedback-message">Nội dung góp ý</label>
+            <textarea id="feedback-message" name="message" required minlength="5" maxlength="1500" rows="4"></textarea>
+            <button type="submit">Gửi góp ý</button>
+            <p id="feedback-status" role="status"></p>
+          </form>
+          <section id="feedback-inbox" aria-labelledby="inbox-title" hidden>
+            <h3 id="inbox-title">Hộp thư góp ý</h3>
+            <button type="button" id="feedback-load">Xem góp ý</button>
+            <p id="inbox-status" role="status"></p>
+            <ol id="inbox-list"></ol>
+          </section>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="/src/heritage.js"></script>
+  </body>
+</html>

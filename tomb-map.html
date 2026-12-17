@@ -3,51 +3,155 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bản đồ mộ — Gia Phả</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#e96e24" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Bản đồ định vị mộ — Gia Phả</title>
   </head>
   <body class="antialiased">
     <div id="app-shell"></div>
     <main class="page-wrapper">
-      <div class="container-xl py-3">
+      <div class="container-xl py-3 py-md-4">
         <header class="grave-heading">
           <div>
-            <h1 class="page-title" id="family-name">Bản đồ mộ</h1>
-            <p class="text-secondary mb-0" id="grave-family"></p>
+            <h1 class="page-title mb-1" id="family-name">Bản đồ định vị mộ</h1>
+            <p class="text-secondary mb-0 fs-5" id="grave-family"></p>
           </div>
-          <a id="back-link" href="/trees.html" class="btn btn-outline-secondary">← Về cây gia phả</a>
+          <div class="grave-heading-actions">
+            <a id="open-3d-capture" href="#" class="btn btn-outline-primary" hidden>
+              🎥 Quay tư liệu dựng 3D
+            </a>
+            <a id="open-suggest-hub" href="#" class="btn btn-outline-primary" hidden>
+              ✏️ Gửi thông tin, ảnh &amp; video gia phả
+            </a>
+            <button type="button" id="share-map-btn" class="btn btn-outline-primary" hidden>
+              📤 Gửi 1 link cho người thân (mộ, gia phả, ảnh/video)
+            </button>
+            <a id="back-link" href="/trees.html" class="btn btn-outline-secondary">← Về cây gia phả</a>
+          </div>
         </header>
+
+        <div id="share-feedback" class="alert alert-success mt-2 mb-3" role="status" hidden></div>
+        <div id="pin-success-banner" class="alert alert-success mt-2 mb-3" role="status" hidden></div>
         <div id="map-error" class="alert alert-danger mt-3" role="alert" hidden></div>
+
+        <!-- Pending Grave Location Proposals (Admin / Owner Confirmation Panel) -->
+        <section id="pending-proposals-card" class="card mb-3" style="border-color: var(--mh-accent); border-width: 2px;" hidden>
+          <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="card-title mb-0" id="pending-proposals-title">🔔 Đề xuất vị trí mộ chờ xác nhận</h2>
+            <span class="small text-secondary">Người thân gửi lên — chỉ cập nhật khi bạn bấm Xác nhận</span>
+          </div>
+          <div id="pending-proposals-list" class="list-group list-group-flush"></div>
+        </section>
+
+        <!-- Simple Senior Guide Strip -->
+        <div id="grave-guide" class="grave-guide-card mb-3" hidden>
+          <div class="grave-guide-text">
+            <strong>Hướng dẫn nhanh:</strong> Chọn tên ông bà trong danh sách để mở <strong>Chỉ đường Google Maps</strong>. Nếu đang đứng ngay tại mộ, bấm nút <strong>“Lưu vị trí mộ đang đứng”</strong> để ghi lại tọa độ cho cả dòng họ (không cần đăng nhập).
+          </div>
+        </div>
+
         <div id="grave-workspace" class="grave-workspace card" hidden>
-          <aside class="grave-sidebar" aria-label="Tìm mộ">
+          <aside class="grave-sidebar" aria-label="Danh sách mộ">
             <div class="grave-search">
-              <label for="grave-search" class="form-label">Tìm theo tên</label>
-              <input id="grave-search" type="search" class="form-control" placeholder="Nhập họ hoặc tên">
-              <p id="grave-count" class="small text-secondary mb-0 mt-2" role="status"></p>
+              <label for="grave-search" class="form-label">Tìm tên ông bà</label>
+              <input id="grave-search" type="search" class="form-control" placeholder="Gõ họ hoặc tên…" autocomplete="off" />
+              <p id="grave-count" class="small text-secondary mb-0 mt-2 fw-semibold" role="status"></p>
             </div>
             <ul id="grave-list" class="grave-list"></ul>
           </aside>
-          <section class="grave-map-panel" aria-label="Vị trí các ngôi mộ">
+
+          <section class="grave-map-panel" aria-label="Bản đồ vị trí các ngôi mộ">
             <div class="grave-toolbar">
-              <button type="button" id="locate-me" class="btn btn-primary">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+              <button type="button" id="open-pin-modal" class="btn btn-primary" hidden>
+                📍 Lưu vị trí mộ đang đứng
+              </button>
+              <button type="button" id="locate-me" class="btn btn-outline-primary">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="19" height="19"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
                 Vị trí của tôi
               </button>
               <button type="button" id="show-graves" class="btn btn-outline-secondary">Xem tất cả mộ</button>
-              <p id="location-status" class="small text-secondary mb-0" role="status" hidden></p>
+              <a href="/heritage.html" id="heritage-link" class="btn btn-outline-secondary" hidden>Khu mộ 3D</a>
+              <p id="location-status" class="small text-secondary mb-0 fw-semibold" role="status" hidden></p>
             </div>
+
             <div id="grave-selection" class="grave-selection" hidden>
-              <div>
-                <h2 id="selected-name" class="h3 mb-1"></h2>
-                <p id="selected-details" class="text-secondary small mb-0"></p>
+              <div class="d-flex align-items-center gap-3">
+                <a id="selected-photo-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                  <img id="selected-photo" alt="Ảnh phần mộ / người thân" class="rounded border" style="width: 68px; height: 68px; object-fit: cover;" />
+                </a>
+                <div>
+                  <h2 id="selected-name" class="h3 mb-1"></h2>
+                  <p id="selected-details" class="text-secondary mb-0"></p>
+                </div>
               </div>
-              <a id="grave-directions" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Chỉ đường đi bộ · Google Maps</a>
+              <div class="d-flex flex-wrap gap-2">
+                <a id="grave-directions" class="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer">
+                  🧭 Mở Google Maps chỉ đường
+                </a>
+                <button type="button" id="share-single-grave" class="btn btn-outline-secondary">
+                  📤 Gửi vị trí mộ này
+                </button>
+              </div>
             </div>
+
             <div id="map"></div>
           </section>
         </div>
       </div>
     </main>
+
+    <!-- Super Simple 3-Step GPS Pinning Modal (Works Without Login via Share Link) -->
+    <div class="modal modal-blur fade" id="pin-grave-modal" tabindex="-1" aria-labelledby="pin-grave-title">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+        <form id="pin-grave-form" class="modal-content">
+          <div class="modal-header">
+            <div>
+              <h2 id="pin-grave-title" class="modal-title mb-1">Lưu vị trí mộ đang đứng</h2>
+              <p class="text-secondary mb-0 small">Chỉ cần đứng cạnh phần mộ và bấm 1 nút lấy vị trí GPS.</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+
+          <div class="modal-body">
+            <div id="pin-error" class="alert alert-danger d-none" role="alert"></div>
+
+            <div class="grave-step-box mb-3">
+              <div class="grave-step-label">Bước 1: Chọn tên ông bà / người thân</div>
+              <input id="pin-person-filter" type="search" class="form-control mb-2" placeholder="Gõ tên để lọc nhanh…" autocomplete="off" />
+              <select id="pin-person-select" name="personId" class="form-select" required></select>
+              <div id="pin-person-hint" class="small text-secondary mt-2"></div>
+            </div>
+
+            <div class="grave-step-box mb-3">
+              <div class="grave-step-label">Bước 2: Lấy tọa độ GPS nơi bạn đang đứng</div>
+              <button type="button" id="capture-gps-btn" class="btn btn-primary btn-lg w-100">
+                📍 Bấm để lấy vị trí tôi đang đứng
+              </button>
+              <div id="capture-gps-status" class="grave-gps-status mt-3" role="status" hidden></div>
+            </div>
+
+            <div id="pin-guest-fields" class="grave-step-box" hidden>
+              <div class="grave-step-label">Bước 3: Tên người gửi (để quản trị viên biết và duyệt)</div>
+              <div class="mb-2">
+                <label class="form-label" for="pin-sender-name">Tên / cách gọi của bạn</label>
+                <input id="pin-sender-name" name="senderName" type="text" class="form-control" placeholder="Ví dụ: Chú Tư, Cô Ba, Anh Minh…" maxlength="100" />
+              </div>
+              <div>
+                <label class="form-label" for="pin-note">Ghi chú thêm (tùy chọn)</label>
+                <input id="pin-note" name="note" type="text" class="form-control" placeholder="Ví dụ: Mộ nằm gần cây sứ lớn, dãy thứ 2" maxlength="300" />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" id="save-pin-btn" class="btn btn-primary btn-lg" disabled>✓ Lưu vị trí mộ này</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <script type="module" src="/src/tomb-map.js"></script>
   </body>
 </html>

@@ -5,10 +5,13 @@ SESSION_SECRET=replace-with-a-long-random-string
 RESEND_API_KEY=
 RESEND_FROM=Gia Phả <onboarding@resend.dev>
 
-# Optional — billing endpoints return a clear "not configured" error instead of crashing if unset.
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-STRIPE_PRICE_ID_PREMIUM=
+# Optional — Whop billing (defaults to the configured Gia Phả Premium plans if unset).
+WHOP_WEBHOOK_SECRET=
+WHOP_PLAN_ID_PREMIUM=plan_K1YY1M32AdWcO
+WHOP_PLAN_ID_PREMIUM_MONTHLY=plan_kUYoxupg7qFAm
+WHOP_CHECKOUT_URL_PREMIUM=https://whop.com/checkout/plan_K1YY1M32AdWcO
+WHOP_CHECKOUT_URL_PREMIUM_MONTHLY=https://whop.com/checkout/plan_kUYoxupg7qFAm
+WHOP_PORTAL_URL=https://whop.com/hub
 
 # Optional — "Sign in with Google" endpoint returns a clear "not configured" error if unset.
 # Also set VITE_GOOGLE_CLIENT_ID (same value) in .env — see .env.example — for the frontend button to render.

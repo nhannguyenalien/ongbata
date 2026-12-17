@@ -1,0 +1,18 @@
+{
+  "name": "Gia Phả — Lưu giữ cội nguồn",
+  "short_name": "Gia Phả",
+  "description": "Cây gia phả trực quan, bản đồ định vị mộ và không gian tưởng niệm 3D thân thiện cho mọi thế hệ.",
+  "start_url": "/trees.html",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#b4291b",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

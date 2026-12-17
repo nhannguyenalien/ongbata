@@ -1,5 +1,6 @@
 import { getDb } from '../../../../lib/db.js'
 import { authorizeFamilyRead } from '../../../../lib/access.js'
+import { verifyFamilyShareToken } from '../../families/[id]/proposals.js'
 import { withErrorHandling, json, requireUser, requireFamilyRole, HttpError } from '../../../../lib/http.js'
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
@@ -24,10 +25,15 @@ async function loadPersonWithFamily(sql, personId) {
 export const onRequestGet = withErrorHandling(async (context) => {
   const personId = context.params.id
   const sql = getDb(context)
-  const viewPassword = new URL(context.request.url).searchParams.get('vp')
+  const searchParams = new URL(context.request.url).searchParams
+  const viewPassword = searchParams.get('vp')
+  const shareToken = searchParams.get('t')
 
-  const { family } = await loadPersonWithFamily(sql, personId)
-  await authorizeFamilyRead(sql, family, context.data.user, viewPassword)
+  const { familyId, family } = await loadPersonWithFamily(sql, personId)
+  const hasShareToken = await verifyFamilyShareToken(shareToken, familyId, context.env.SESSION_SECRET)
+  if (!hasShareToken) {
+    await authorizeFamilyRead(sql, family, context.data.user, viewPassword)
+  }
 
   const object = await context.env.PHOTOS.get(photoKey(personId))
   if (!object) return json({ error: 'Chưa có ảnh.' }, { status: 404 })

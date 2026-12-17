@@ -1,16 +1,36 @@
 .grave-heading {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   margin-bottom: 16px;
+}
+
+.grave-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.grave-guide-card {
+  background-color: var(--mh-accent-soft);
+  border: 1.5px solid var(--mh-accent-border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  color: #6b2e0a;
+  font-size: 0.98rem;
+  line-height: 1.55;
 }
 
 .grave-workspace {
   display: grid;
-  grid-template-columns: minmax(210px, 280px) minmax(0, 1fr);
+  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--mh-border);
+  box-shadow: var(--mh-shadow-md);
 }
 
 .grave-workspace[hidden],
@@ -20,90 +40,241 @@
 
 .grave-sidebar {
   min-width: 0;
-  border-right: 1px solid var(--tblr-border-color);
+  background-color: var(--mh-surface-warm);
+  border-right: 1.5px solid var(--mh-border);
 }
 
 .grave-search,
 .grave-toolbar,
 .grave-selection {
-  padding: 12px 16px;
+  padding: 14px 18px;
+}
+
+.grave-search {
+  border-bottom: 1px solid var(--mh-border);
+  background-color: var(--mh-surface);
 }
 
 .grave-list {
   margin: 0;
-  padding: 0 8px 8px;
+  padding: 10px;
   list-style: none;
-  max-height: min(62vh, 640px);
+  max-height: min(64vh, 660px);
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .grave-result {
   width: 100%;
-  display: block;
-  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  padding: 12px 14px;
   text-align: left;
-  color: inherit;
-  font-weight: 650;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  color: var(--mh-ink);
+  font-size: 1.02rem;
+  font-weight: 700;
+  background: var(--mh-surface);
+  border: 1.5px solid var(--mh-border);
+  border-radius: 12px;
   overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .grave-result:hover,
 .grave-result[aria-pressed="true"] {
-  background: var(--tblr-primary-lt);
-  color: var(--tblr-primary);
-  border-color: currentColor;
+  background: var(--mh-accent-soft);
+  color: #9e420c;
+  border-color: var(--mh-accent);
+}
+
+.grave-result-meta {
+  min-width: 0;
 }
 
 .grave-result small {
   display: block;
-  color: var(--tblr-secondary);
-  font-weight: 400;
+  margin-top: 2px;
+  color: var(--mh-ink-muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.grave-result-arrow {
+  flex-shrink: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #c75614;
+  background: var(--mh-accent-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
 }
 
 .grave-toolbar,
 .grave-selection {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
+  background-color: var(--mh-surface);
+  border-bottom: 1px solid var(--mh-border);
 }
 
 .grave-selection {
   justify-content: space-between;
+  background-color: var(--mh-accent-soft);
+  border-bottom: 1.5px solid var(--mh-accent-border);
 }
 
 #map {
   z-index: 0;
-  height: clamp(300px, 62vh, 740px);
+  height: clamp(360px, 64vh, 760px);
 }
 
 .grave-map-panel .leaflet-tooltip {
-  max-width: 190px;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mh-ink);
+  border-radius: 8px;
+  padding: 4px 9px;
 }
 
 .grave-pin,
 .grave-user-pin {
-  background: #8b542c;
-  border: 3px solid #fff;
-  box-shadow: 0 1px 6px #17253980;
+  background: #c75614;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(36, 33, 30, 0.4);
   border-radius: 50%;
 }
 
 .grave-user-pin {
-  background: #1459b8;
+  background: #2e7bb5;
 }
 
-@media (max-width: 700px) {
-  .grave-workspace { grid-template-columns: 1fr; }
-  .grave-sidebar { border-right: 0; border-bottom: 1px solid var(--tblr-border-color); }
-  .grave-list { max-height: 136px; }
-  #map { height: clamp(275px, 51vh, 620px); }
-  .grave-toolbar, .grave-selection { padding-inline: 10px; }
+/* 3-Step GPS Pinning Modal */
+.grave-step-box {
+  background-color: var(--mh-surface-warm);
+  border: 1.5px solid var(--mh-border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.grave-step-label {
+  font-family: var(--tblr-font-serif);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--mh-ink);
+  margin-bottom: 10px;
+}
+
+.grave-gps-status {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.98rem;
+  font-weight: 600;
+  background-color: var(--mh-surface);
+  border: 1.5px solid var(--mh-border);
+  color: var(--mh-ink);
+}
+
+.grave-gps-status.is-ready {
+  background-color: var(--mh-sage-soft);
+  border-color: #9ecbbd;
+  color: #194d3f;
+}
+
+.grave-gps-status.is-error {
+  background-color: #fdf0f0;
+  border-color: #e9b2b2;
+  color: #9b1c1c;
+}
+
+@media (max-width: 780px) {
+  .grave-heading-actions {
+    width: 100%;
+  }
+
+  .grave-heading-actions > * {
+    flex: 1 1 auto;
+  }
+
+  .grave-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .grave-sidebar {
+    border-right: 0;
+    border-bottom: 1.5px solid var(--mh-border);
+  }
+
+  .grave-list {
+    max-height: 220px;
+  }
+
+  #map {
+    height: clamp(320px, 52svh, 620px);
+  }
+
+  .grave-toolbar,
+  .grave-selection {
+    padding-inline: 12px;
+  }
+
+  .grave-selection .btn-lg {
+    width: 100%;
+  }
+}
+
+/* Clean full-bleed embed mode for Landing Page Tomb Map preview (no inner scrollbar) */
+html:has(body.tomb-embed),
+body.tomb-embed {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--mh-bg, #f6f4ef);
+}
+
+body.tomb-embed #app-shell,
+body.tomb-embed .grave-heading,
+body.tomb-embed #grave-guide {
+  display: none !important;
+}
+
+body.tomb-embed .page-wrapper {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body.tomb-embed .page-wrapper > .container-xl {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+body.tomb-embed #grave-workspace {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  margin: 0 !important;
+}
+
+body.tomb-embed .grave-map-pane,
+body.tomb-embed #map {
+  height: 100% !important;
+  min-height: 0 !important;
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gói cước — Gia Phả</title>
+    <title>Gói cước &amp; Thiết kế 3D — Gia Phả</title>
   </head>
   <body class="antialiased">
     <div id="app-shell"></div>
@@ -12,9 +12,160 @@
     <div class="page-wrapper">
       <div class="page-body">
         <div class="container-xl">
-          <h2 class="page-title mb-3">Gói cước</h2>
+          <div class="mh-page-header">
+            <div>
+              <h1 class="page-title mb-0">Gói cước gia phả</h1>
+              <p class="page-subtitle mb-0">
+                Chọn gói phù hợp với quy mô dòng họ. Các mẫu 3D nhà thờ tộc &amp; khu mộ căn bản luôn <strong>miễn phí</strong> cho mọi tài khoản.
+              </p>
+            </div>
+          </div>
+
           <div id="plans-error" class="alert alert-danger d-none" role="alert"></div>
-          <div id="plans-list" class="row row-cards"></div>
+
+          <div class="mh-billing-toggle-wrap mb-4">
+            <div class="mh-billing-toggle" role="group" aria-label="Chọn chu kỳ thanh toán">
+              <button type="button" class="mh-billing-option is-active" data-interval="year" aria-pressed="true">
+                Thanh toán theo năm
+                <span class="badge bg-orange-lt text-orange ms-1">Tiết kiệm 50%</span>
+              </button>
+              <button type="button" class="mh-billing-option" data-interval="month" aria-pressed="false">
+                Thanh toán theo tháng
+              </button>
+            </div>
+          </div>
+
+          <div id="plans-list" class="row row-cards g-4 mb-5"></div>
+
+          <!-- 3D Free Templates & Custom 3D Design Service Section -->
+          <section class="mh-3d-section">
+            <div class="card mh-3d-free-banner mb-4">
+              <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div>
+                  <span class="badge bg-green-lt text-green mb-2">Mặc định Miễn phí</span>
+                  <h2 class="h3 mb-1">Mẫu thiết kế 3D căn bản: Nhà thờ tộc &amp; Khu mộ</h2>
+                  <p class="text-secondary mb-0">
+                    Mọi tài khoản (kể cả gói Miễn phí) đều được dùng sẵn các mẫu 3D nhà thờ tộc và khu mộ tiêu chuẩn để tham quan, gắn tên ông bà và chia sẻ cho con cháu.
+                  </p>
+                </div>
+                <a href="/heritage.html" class="btn btn-outline-primary flex-shrink-0">Xem không gian 3D miễn phí</a>
+              </div>
+            </div>
+
+            <div class="mh-page-header mb-3">
+              <div>
+                <h2 class="page-title mb-0">Dịch vụ Thiết kế 3D Theo Yêu Cầu (3 – 10 triệu)</h2>
+                <p class="page-subtitle mb-0">
+                  Dựng không gian 3D chuẩn thực tế nhà thờ họ, khu lăng mộ riêng của dòng họ từ ảnh/video quay thực địa — thanh toán trọn gói 1 lần.
+                </p>
+              </div>
+            </div>
+
+            <div class="row row-cards g-4 mb-4">
+              <div class="col-md-4">
+                <div class="card mh-plan-card">
+                  <div class="card-body d-flex flex-column">
+                    <div class="text-secondary small fw-semibold text-uppercase">Gói Cơ bản</div>
+                    <h3 class="card-title mt-1 mb-1">Nhà thờ tộc hoặc Khu mộ vừa</h3>
+                    <div class="mh-plan-price">3 – 5 triệu <span class="mh-plan-unit">/ trọn gói</span></div>
+                    <ul class="mh-plan-features">
+                      <li>Dựng 3D chuẩn thực tế <strong>nhà thờ tộc</strong> hoặc <strong>khu mộ (&lt; 30 mộ)</strong></li>
+                      <li>Thực hiện từ ảnh &amp; video quay điện thoại</li>
+                      <li>Gắn link chia sẻ &amp; tham quan tự động trên điện thoại</li>
+                    </ul>
+                    <div class="mt-auto">
+                      <button type="button" class="btn btn-outline-primary w-100 select-3d-tier" data-tier="3-5tr">
+                        Đăng ký tư vấn gói này
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <div class="card mh-plan-card">
+                  <div class="card-body d-flex flex-column">
+                    <div class="text-secondary small fw-semibold text-uppercase">Gói Tiêu chuẩn</div>
+                    <h3 class="card-title mt-1 mb-1">Khu lăng mộ lớn (30 – 100 mộ)</h3>
+                    <div class="mh-plan-price">5 – 8 triệu <span class="mh-plan-unit">/ trọn gói</span></div>
+                    <ul class="mh-plan-features">
+                      <li>Dựng 3D chi tiết toàn bộ <strong>khu lăng mộ lớn</strong></li>
+                      <li>Gắn định vị từng phần mộ liên kết trực tiếp cây gia phả</li>
+                      <li>Hỗ trợ chỉnh sửa bố cục theo góp ý của dòng họ</li>
+                    </ul>
+                    <div class="mt-auto">
+                      <button type="button" class="btn btn-outline-primary w-100 select-3d-tier" data-tier="5-8tr">
+                        Đăng ký tư vấn gói này
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <div class="card mh-plan-card is-featured">
+                  <div class="card-body d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                      <span class="text-secondary small fw-semibold text-uppercase">Gói Quần thể</span>
+                      <span class="badge bg-orange-lt text-orange">Tặng 1 năm Premium</span>
+                    </div>
+                    <h3 class="card-title mt-1 mb-1">Trọn bộ Nhà thờ tộc + Khu mộ</h3>
+                    <div class="mh-plan-price">8 – 10 triệu <span class="mh-plan-unit">/ trọn gói</span></div>
+                    <ul class="mh-plan-features">
+                      <li>Dựng trọn bộ <strong>Nhà thờ tộc + Khu lăng mộ</strong> chi tiết cao</li>
+                      <li>Liên kết đầy đủ từng thành viên, bia mộ &amp; bản đồ GPS</li>
+                      <li><strong>Tặng kèm 1 năm gói Gia Tộc (Premium)</strong> miễn phí</li>
+                    </ul>
+                    <div class="mt-auto">
+                      <button type="button" class="btn btn-primary w-100 select-3d-tier" data-tier="8-10tr">
+                        Đăng ký tư vấn trọn gói
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="design-request-card">
+              <div class="card-body">
+                <h3 class="card-title mb-1">Gửi yêu cầu thiết kế 3D riêng cho dòng họ</h3>
+                <p class="text-secondary mb-3">
+                  Để lại số điện thoại / Zalo, đội ngũ sẽ liên hệ xem ảnh thực tế và báo giá chi tiết trong 24 giờ.
+                </p>
+                <div id="design-request-error" class="alert alert-danger d-none" role="alert"></div>
+                <div id="design-request-success" class="alert alert-success d-none" role="status"></div>
+                <form id="design-request-form" class="row g-3">
+                  <div class="col-md-4">
+                    <label class="form-label" for="dr-name">Họ và tên liên hệ *</label>
+                    <input id="dr-name" name="contactName" type="text" class="form-control" required maxlength="120" placeholder="Nguyễn Văn A" />
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="dr-phone">Số điện thoại / Zalo *</label>
+                    <input id="dr-phone" name="phone" type="tel" class="form-control" required maxlength="40" placeholder="09xx xxx xxx" />
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="dr-tier">Mức dự kiến</label>
+                    <select id="dr-tier" name="packageTier" class="form-select">
+                      <option value="3-5tr">Gói Cơ bản (3 – 5 triệu)</option>
+                      <option value="5-8tr">Gói Tiêu chuẩn (5 – 8 triệu)</option>
+                      <option value="8-10tr">Gói Quần thể trọn bộ (8 – 10 triệu)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="dr-clan">Tên dòng họ / địa phương</label>
+                    <input id="dr-clan" name="clanName" type="text" class="form-control" maxlength="150" placeholder="Ví dụ: Họ Nguyễn Đức – Nghệ An" />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="dr-notes">Mô tả nhanh (số lượng mộ, nhà thờ mấy gian…)</label>
+                    <input id="dr-notes" name="notes" type="text" class="form-control" maxlength="1500" placeholder="Ví dụ: Nhà thờ 3 gian + khu mộ khoảng 40 ngôi" />
+                  </div>
+                  <div class="col-12">
+                    <button type="submit" id="dr-submit" class="btn btn-primary">Gửi yêu cầu báo giá 3D</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>

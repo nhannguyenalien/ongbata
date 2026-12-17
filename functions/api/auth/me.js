@@ -1,10 +1,13 @@
+import { canViewHeritage } from '../../../lib/heritage.js'
 import { getDb } from '../../../lib/db.js'
 import { UpdateProfileSchema } from '../../../lib/validation.js'
 import { withErrorHandling, readJson, json, requireUser } from '../../../lib/http.js'
 
 export const onRequestGet = withErrorHandling(async (context) => {
   const user = requireUser(context)
-  return json({ user })
+  return json({ user: { ...user, canViewHeritage: canViewHeritage(user) } }, {
+    headers: { 'Cache-Control': 'private, no-store' },
+  })
 })
 
 export const onRequestPatch = withErrorHandling(async (context) => {

@@ -7,6 +7,7 @@ const errorEl = document.getElementById('admin-error')
 const statsRow = document.getElementById('stats-row')
 const usersBody = document.getElementById('users-tbody')
 const familiesBody = document.getElementById('families-tbody')
+const designRequestsBody = document.getElementById('design-requests-tbody')
 
 function showError(err) {
   errorEl.textContent = err instanceof ApiError ? err.message : 'Đã xảy ra lỗi.'
@@ -96,6 +97,33 @@ async function loadFamilies() {
     .join('')
 }
 
+async function loadDesignRequests() {
+  if (!designRequestsBody) return
+  const { requests } = await apiFetch('/api/admin/design-requests')
+  const tierLabels = {
+    '3-5tr': 'Cơ bản (3 – 5 triệu)',
+    '5-8tr': 'Tiêu chuẩn (5 – 8 triệu)',
+    '8-10tr': 'Quần thể trọn bộ (8 – 10 triệu)',
+  }
+  if (!requests.length) {
+    designRequestsBody.innerHTML = '<tr><td colspan="6" class="text-secondary">Chưa có yêu cầu thiết kế 3D nào.</td></tr>'
+    return
+  }
+  designRequestsBody.innerHTML = requests
+    .map(
+      (r) => `
+    <tr>
+      <td><strong>${r.contactName}</strong>${r.userEmail ? `<div class="small text-secondary">${r.userEmail}</div>` : ''}</td>
+      <td>${r.phone}</td>
+      <td>${r.clanName || '—'}</td>
+      <td><span class="badge bg-orange-lt text-orange">${tierLabels[r.packageTier] || r.packageTier}</span></td>
+      <td>${r.notes || '—'}</td>
+      <td>${new Date(r.createdAt).toLocaleDateString('vi-VN')}</td>
+    </tr>`
+    )
+    .join('')
+}
+
 async function init() {
   let me
   try {
@@ -115,7 +143,7 @@ async function init() {
 
   try {
     const { plans } = await apiFetch('/api/plans')
-    await Promise.all([loadStats(plans), loadUsers(plans), loadFamilies()])
+    await Promise.all([loadStats(plans), loadUsers(plans), loadFamilies(), loadDesignRequests()])
   } catch (err) {
     showError(err)
   }

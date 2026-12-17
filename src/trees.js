@@ -21,14 +21,23 @@ function renderTrees(families) {
     .map(
       (f) => `
     <div class="col-md-6 col-lg-4">
-      <div class="card">
-        <div class="card-body">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <h3 class="card-title mb-0">${escapeHtml(f.name)}</h3>
-            <span class="badge bg-blue-lt">${VISIBILITY_LABEL[f.visibility] || f.visibility}</span>
+      <div class="card mh-tree-card">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+              <span class="mh-tree-card-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-7"/><path d="M12 14c-3.5 0-6-2.5-6-5.5a5.5 5.5 0 0 1 3.2-5 4 4 0 0 1 5.6 0 5.5 5.5 0 0 1 3.2 5c0 3-2.5 5.5-6 5.5z"/></svg>
+              </span>
+              <h3 class="card-title mb-0 text-truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</h3>
+            </div>
+            <span class="mh-badge-visibility flex-shrink-0">${VISIBILITY_LABEL[f.visibility] || f.visibility}</span>
           </div>
-          <p class="text-secondary mb-3">Vai trò: ${f.role === 'owner' ? 'Chủ sở hữu' : 'Quản trị viên'}</p>
-          <a href="/tree.html?family=${f.id}" class="btn btn-primary w-100">Mở cây gia phả</a>
+          <p class="text-secondary mb-4">Vai trò của bạn: <strong>${f.role === 'owner' ? 'Chủ sở hữu' : 'Quản trị viên'}</strong></p>
+          <div class="d-flex gap-2 mt-auto">
+            <a href="/tree.html?family=${f.id}" class="btn btn-primary flex-grow-1">Mở cây gia phả →</a>
+            <a href="/journal.html?family=${f.id}" class="btn btn-outline-primary" title="Mở Nhật ký & Hồi ký của gia phả này">📖 Nhật ký</a>
+            <a href="/heritage.html?family=${f.id}&site=temple" class="btn btn-outline-primary" title="Mở Nhà thờ tộc & Khu mộ 3D của gia phả này">🏛️ 3D</a>
+          </div>
         </div>
       </div>
     </div>`
@@ -61,6 +70,7 @@ async function init() {
     return
   }
 
+  document.getElementById('heritage-entry').hidden = false
   mountAppShell({ activeHref: '/trees.html', userEmail: me.email, isAdmin: me.isAdmin })
   await loadTrees()
 }
