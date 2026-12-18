@@ -217,6 +217,7 @@ function buildScene(scene, { inscription, rows, kind, slotCount }, redraw, membe
   box(170, .4, 170, 0, -.62, 0, lawn, false)
   let altarUrnPosition = null
   let dynamicTempleViews = null
+  let setAltarCutaway = null
   if (kind === 'temple') {
     const templeRes = buildTemple({
       scene, box, place, sign, molding, roof, urn, reliefPanel, stone, trim, earth,
@@ -224,6 +225,7 @@ function buildScene(scene, { inscription, rows, kind, slotCount }, redraw, membe
     })
     altarUrnPosition = templeRes?.altarUrnPosition || null
     dynamicTempleViews = templeRes?.dynamicViews || null
+    setAltarCutaway = templeRes?.setAltarCutaway || null
   } else if (kind === 'standard-plot') {
     const res = buildStandardPlot({
       scene, box, place, sign, roof, urn, reliefPanel, stone, trim, earth, wood, tile, obstacles, grass, grave, inscription, slotCount,
@@ -315,7 +317,7 @@ function buildScene(scene, { inscription, rows, kind, slotCount }, redraw, membe
       canopy.rotation.y = angle
     }
   })
-  return { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, dynamicTempleViews, extraDepth }
+  return { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, dynamicTempleViews, setAltarCutaway, extraDepth }
 }
 
 export function mountGraveyard(container, content, model, initialGrave, graveMembers) {
@@ -625,7 +627,7 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     if (msgInput) msgInput.value = ''
     submitBtn.disabled = false
   })
-  const { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, dynamicTempleViews, extraDepth } = buildScene(scene, model, render, graveMembers?.links || null)
+  const { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, dynamicTempleViews, setAltarCutaway, extraDepth } = buildScene(scene, model, render, graveMembers?.links || null)
   const isClanPlot = model.kind === 'clan-plot'
   const isTemple = model.kind === 'temple'
   const isStandardPlot = model.kind === 'standard-plot'
@@ -664,12 +666,12 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
             : undefined
   )
 
-  const camera = new THREE.PerspectiveCamera(41, 1, .1, 125)
+  const camera = new THREE.PerspectiveCamera(41, 1, .1, 220)
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.enablePan = false
+  controls.enablePan = isTemple
   controls.cursorStyle = 'grab'
-  controls.minDistance = 2
-  controls.maxDistance = 72
+  controls.minDistance = 1.6
+  controls.maxDistance = isTemple ? 115 : 72
   controls.maxPolarAngle = Math.PI / 2 - .07
 
   const buttons = [...content.querySelectorAll('[data-view]')]
@@ -700,9 +702,11 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
   const INCENSE_BTN = content.querySelector('[data-incense]')
   const INCENSE_ALL_BTN = content.querySelector('[data-incense-all]')
   const INCENSE_ALL_FORM_BTN = content.querySelector('#incense-all-btn')
+  const FULL_ALTAR_BTN = content.querySelector('[data-full-altar]')
   if (isTemple) {
     if (INCENSE_ALL_BTN) INCENSE_ALL_BTN.hidden = false
     if (INCENSE_ALL_FORM_BTN) INCENSE_ALL_FORM_BTN.hidden = false
+    if (FULL_ALTAR_BTN) FULL_ALTAR_BTN.hidden = false
   }
 
   const AUTO_TOUR_STOPS = [
@@ -873,7 +877,7 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
       walker.aim(camera, controls.target)
       controls.update()
     } else {
-      controls.maxDistance = 72
+      controls.maxDistance = isTemple ? 115 : 72
     }
   }
 
@@ -1005,7 +1009,11 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
       return
     }
     const grave = hit && visiblePlaques.includes(hit.object) ? hit.object.userData.graveId : null
-    showGrave(grave)
+    if (grave && isTemple) {
+      focusGrave(grave)
+    } else {
+      showGrave(grave)
+    }
   })
 
   const finder = content.querySelector('#heritage-grave')
@@ -1114,7 +1122,37 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
       const senderName = content.querySelector('#incense-sender')?.value.trim() || ''
       if (targetPlaque) persistIncense(grave, labelGrave(grave), targetPlaque.position, senderName)
     })
-    plaqueStatus.append(incenseGraveBtn)
+    if (isTemple && plaques.length > 1) {
+      const idx = plaques.findIndex(({ userData }) => String(userData.graveId) === String(grave))
+      const prevBtn = document.createElement('button')
+      prevBtn.type = 'button'
+      prevBtn.textContent = '◀ Trước'
+      prevBtn.disabled = idx <= 0
+      prevBtn.addEventListener('click', () => {
+        if (idx > 0) focusGrave(plaques[idx - 1].userData.graveId)
+      })
+      const nextBtn = document.createElement('button')
+      nextBtn.type = 'button'
+      nextBtn.textContent = 'Sau ▶'
+      nextBtn.disabled = idx < 0 || idx >= plaques.length - 1
+      nextBtn.addEventListener('click', () => {
+        if (idx >= 0 && idx < plaques.length - 1) focusGrave(plaques[idx + 1].userData.graveId)
+      })
+      const backAllBtn = document.createElement('button')
+      backAllBtn.type = 'button'
+      backAllBtn.textContent = '👁️ Toàn bộ bài vị'
+      backAllBtn.addEventListener('click', () => {
+        stopAutoTour()
+        setWalking(false)
+        showGrave(null)
+        markView('graves')
+        const { pos, target } = computeFramedPosition('graves')
+        startFlyTo(pos, target, 1.0)
+      })
+      plaqueStatus.append(prevBtn, nextBtn, incenseGraveBtn, backAllBtn)
+    } else {
+      plaqueStatus.append(incenseGraveBtn)
+    }
     if (isClanPlot) {
       const contribute = document.createElement('a')
       contribute.href = plotContributionLink('grave-' + grave)
@@ -1140,9 +1178,10 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     setWalking(false)
     markView(null)
     const offset = Math.max(1, 1 / camera.aspect)
-    const flyVec = isTemple ? new THREE.Vector3(0, 0.35, 2.3) : new THREE.Vector3(1.2, 1.6, 3.2)
+    const flyVec = isTemple ? new THREE.Vector3(0, 0.15, 2.0) : new THREE.Vector3(1.2, 1.6, 3.2)
     const destPos = plaque.position.clone().add(flyVec.multiplyScalar(offset))
-    startFlyTo(destPos, plaque.position, 1.1)
+    if (isTemple) setAltarCutaway?.(true)
+    startFlyTo(destPos, plaque.position, 1.0)
     showGrave(plaque.userData.graveId)
   }
 
@@ -1197,6 +1236,11 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
   function markView(name) {
     selectedView = name
     buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === name)))
+    if (isTemple && setAltarCutaway) {
+      // Hide front roof/valances in Toàn bộ bài vị (graves) or Đời 1 close-up (screen) so ALL tiers are unobstructed;
+      // restore the full golden imperial roof in Tổng quan (overview) / Cổng vào (gate) / walking.
+      setAltarCutaway(name === 'graves' || name === 'screen')
+    }
   }
 
   for (const button of buttons) {
@@ -1225,7 +1269,7 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     markView(null)
   })
   controls.addEventListener('change', render)
-  markView(isTemple ? 'overview' : 'gate')
+  markView(isTemple ? 'graves' : 'gate')
   resize()
   if (initialGrave) focusGrave(initialGrave)
   new ResizeObserver(resize).observe(container)

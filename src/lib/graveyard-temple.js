@@ -289,16 +289,30 @@ export function buildTemple({
   addImperialCouplet(scene, ['TỔ', 'CÔNG', 'TÔNG', 'ĐỨC', 'THIÊN', 'NIÊN', 'THỊNH'], leftCenterColX, 3.1, frontColZ + 0.26)
   addImperialCouplet(scene, ['TỬ', 'HIẾU', 'TÔN', 'HIỀN', 'VẠN', 'ĐẠI', 'VINH'], rightCenterColX, 3.1, frontColZ + 0.26)
 
+  // Group for front roof/lintel/valances that hides cleanly in "Toàn bộ bài vị" view
+  // so 100% of ALL generations (even 14-15 tiers tall) are completely unobstructed!
+  const facadeCutawayGroup = new THREE.Group()
+  scene.add(facadeCutawayGroup)
+
+  function cutawayBox(w, h, d, x, y, z, mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+    m.position.set(x, y, z)
+    m.castShadow = true
+    m.receiveShadow = true
+    facadeCutawayGroup.add(m)
+    return m
+  }
+
   // Gilded Imperial Valances across every front bay
   for (let i = 0; i < bayCount; i++) {
     const bx = (colPositions[i] + colPositions[i + 1]) / 2
     const bw = Math.abs(colPositions[i + 1] - colPositions[i]) - 0.35
-    addGildedValance(scene, bx, beamY - 0.65, frontColZ - 0.05, bw, 0.88)
+    addGildedValance(facadeCutawayGroup, bx, beamY - 0.65, frontColZ - 0.05, bw, 0.88)
   }
 
   // Top tie beam across the front facade
-  box(hallInnerW - 0.2, 0.38, 0.38, 0, beamY, frontColZ, lacquerRed)
-  box(hallInnerW - 0.2, 0.08, 0.4, 0, beamY - 0.2, frontColZ, goldTrim)
+  cutawayBox(hallInnerW - 0.2, 0.38, 0.38, 0, beamY, frontColZ, lacquerRed)
+  cutawayBox(hallInnerW - 0.2, 0.08, 0.4, 0, beamY - 0.2, frontColZ, goldTrim)
 
   // Two-Tier Hue Imperial Glazed Yellow Roof (scales dynamically with hallInnerW, hallDepth, and beamY!)
   const roofWidth = hallInnerW + 2.0
@@ -306,7 +320,7 @@ export function buildTemple({
   const slopeAngle = 0.32
   const lowerRoofBaseY = beamY + 0.85
   for (const side of [-1, 1]) {
-    const lowerSlope = box(
+    const lowerSlope = cutawayBox(
       roofWidth,
       0.26,
       halfSlopeD,
@@ -319,10 +333,10 @@ export function buildTemple({
   }
   const upperW = roofWidth * 0.76
   const upperY = lowerRoofBaseY + halfSlopeD * 0.16 + 0.35
-  box(upperW, 0.72, Math.max(3.4, hallDepth * 0.32), 0, upperY, hallCenterZ, lacquerRed)
+  cutawayBox(upperW, 0.72, Math.max(3.4, hallDepth * 0.32), 0, upperY, hallCenterZ, lacquerRed)
   const upperSlopeD = Math.max(2.7, hallDepth * 0.26)
   for (const side of [-1, 1]) {
-    const upperSlope = box(
+    const upperSlope = cutawayBox(
       upperW + 0.6,
       0.22,
       upperSlopeD,
@@ -334,22 +348,23 @@ export function buildTemple({
     upperSlope.rotation.x = side * 0.32
   }
   const ridgeY = upperY + 0.7 + upperSlopeD * 0.18
-  box(upperW + 0.6, 0.28, 0.44, 0, ridgeY, hallCenterZ, goldTrim)
+  cutawayBox(upperW + 0.6, 0.28, 0.44, 0, ridgeY, hallCenterZ, goldTrim)
 
   // Lưỡng Long Chầu Nguyệt + Phoenix Eaves
-  addTwinDragonsCrest(scene, 0, ridgeY + 0.15, hallCenterZ, 1.75)
-  addPhoenixEaves(scene, 0, ridgeY - 0.08, hallCenterZ, upperW / 2, 1.32)
-  addPhoenixEaves(scene, 0, beamY + 0.05, frontColZ + 1.6, roofWidth / 2 - 0.3, 1.25)
-  addPhoenixEaves(scene, 0, beamY + 0.05, backWallZ - 0.75, roofWidth / 2 - 0.3, 1.15)
+  addTwinDragonsCrest(facadeCutawayGroup, 0, ridgeY + 0.15, hallCenterZ, 1.75)
+  addPhoenixEaves(facadeCutawayGroup, 0, ridgeY - 0.08, hallCenterZ, upperW / 2, 1.32)
+  addPhoenixEaves(facadeCutawayGroup, 0, beamY + 0.05, frontColZ + 1.6, roofWidth / 2 - 0.3, 1.25)
+  addPhoenixEaves(facadeCutawayGroup, 0, beamY + 0.05, backWallZ - 0.75, roofWidth / 2 - 0.3, 1.15)
 
   // Carved Dragon & Phoenix architectural relief frieze above central temple bay
-  reliefPanel('/heritage-textures/dragon-phoenix-lintel.jpg', 4.6, 1.38, 0, beamY + 0.58, frontColZ + 0.26)
+  const frieze = reliefPanel('/heritage-textures/dragon-phoenix-lintel.jpg', 4.6, 1.38, 0, beamY + 0.58, frontColZ + 0.26)
+  if (frieze) facadeCutawayGroup.add(frieze)
 
   // Hanging Hue Imperial Red Silk Lanterns along the front veranda
   const lanternCount = Math.min(10, Math.max(6, bayCount * 2))
   for (let i = 0; i < lanternCount; i++) {
     const frac = i / (lanternCount - 1) - 0.5
-    addHangingLantern(scene, frac * (hallInnerW - 3.4), beamY - 0.35, 0.32, 1.0)
+    addHangingLantern(facadeCutawayGroup, frac * (hallInnerW - 3.4), beamY - 0.35, 0.32, 1.0)
   }
 
   // Grand Golden Horizontal Plaque (Hoành phi)
@@ -371,8 +386,11 @@ export function buildTemple({
   bctx.fillText(inscription || 'NHÀ THỜ TỘC', 512, 132, 920)
   const boardMap = new THREE.CanvasTexture(boardCanvas)
   boardMap.colorSpace = THREE.SRGBColorSpace
-  place(new THREE.PlaneGeometry(4.8, 1.2), new THREE.MeshBasicMaterial({ map: boardMap }), 0, beamY - 0.72, frontColZ - 0.85, false)
-  sign(inscription || 'NHÀ THỜ TỘC', 0, beamY - 0.55, frontColZ + 0.23, 4.2, 0.84)
+  const innerBoard = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.2), new THREE.MeshBasicMaterial({ map: boardMap }))
+  innerBoard.position.set(0, beamY - 0.72, frontColZ - 0.85)
+  facadeCutawayGroup.add(innerBoard)
+  const frontSign = sign(inscription || 'NHÀ THỜ TỘC', 0, beamY - 0.55, frontColZ + 0.23, 4.2, 0.84)
+  if (frontSign) facadeCutawayGroup.add(frontSign)
 
   // 4. Single Grand Confucian Ancestral Altar (1 Bàn thờ Nho giáo duy nhất — Hiện ĐẦY ĐỦ 100% các đời!)
   const altarBaseHeight = 0.96
@@ -589,9 +607,14 @@ export function buildTemple({
     grass.push([side * (wallX - 0.9 + 0.4 * Math.sin(i * 3.1)), 0, yardBackZ + 2 + (i % 20) * (yardDepth / 22)])
   }
 
-  // Auto-framed camera views so the ENTIRE scaled temple & ALL generations are cleanly visible in 1 shot!
+  // Auto-framed camera views computed from exact FOV (41 deg) so ALL 14-15 generations fit cleanly on screen!
+  const altarTotalH = Math.max(3.2, topTabletTopY - altarTopY + 1.2)
   const midAltarY = (altarTopY + topTabletTopY) * 0.52
-  const viewDist = Math.max(8.5, altarWidth * 0.78, (topTabletTopY - altarTopY) * 1.45)
+  const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(41 / 2)) // ~0.374
+  const distForHeight = (altarTotalH * 0.58) / tanHalfFov
+  const distForWidth = (altarWidth * 0.56) / (tanHalfFov * 1.45)
+  const fullAltarDist = Math.max(9.5, distForHeight, distForWidth)
+
   const dynamicViews = {
     overview: {
       position: [Math.max(13.5, hallHalfW * 1.45), Math.max(10.2, ridgeY + 2.2), Math.max(18.8, yardFrontZ + 4.5)],
@@ -602,14 +625,20 @@ export function buildTemple({
       target: [0, Math.min(3.5, midAltarY), 1.5],
     },
     graves: {
-      position: [0, midAltarY + 0.6, altarFrontZ + viewDist],
+      // Unobstructed panoramic view of ALL ancestral tablets from Đời 1 down to the latest generation
+      position: [0, midAltarY + 0.8, altarCenterZ + fullAltarDist],
       target: [0, midAltarY, altarCenterZ],
     },
     screen: {
-      position: [0, topTabletTopY - 0.5, altarBackZ + Math.max(4.5, altarWidth * 0.35)],
-      target: [0, topTabletTopY - 0.6, altarBackZ],
+      // Close-up on Đời 1 (Thủy Tổ) at the top tier
+      position: [0, topTabletTopY - 0.35, altarBackZ + 5.2],
+      target: [0, topTabletTopY - 0.45, altarBackZ],
     },
   }
 
-  return { altarUrnPosition, dynamicViews }
+  function setAltarCutaway(open) {
+    facadeCutawayGroup.visible = !open
+  }
+
+  return { altarUrnPosition, dynamicViews, setAltarCutaway }
 }
