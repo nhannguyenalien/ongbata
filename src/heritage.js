@@ -222,6 +222,10 @@ async function init() {
         demoClan,
         slotLabel: model.slotLabel || (activeSite === 'temple' ? 'Bài vị' : 'Mộ số'),
       })
+      // Wait for members/generations to load so the 3D temple sizes itself in ONE pass for all generations
+      if (activeSite === 'temple') {
+        await members.loaded
+      }
       const viewerApi = mountGraveyard(
         document.getElementById('heritage-canvas'),
         content,
@@ -229,14 +233,18 @@ async function init() {
         query.get('grave') || null,
         members
       )
-      members.onRoster(({ links, familyMembers }) => {
+      const renderRosterNow = ({ links, familyMembers }) => {
         renderMemberRoster({
           links,
           familyMembers,
           slotLabel: model.slotLabel || (activeSite === 'temple' ? 'Bài vị' : 'Mộ số'),
           onSelectSlot: (slot) => viewerApi?.focusGrave(slot),
         })
-      })
+      }
+      if (activeSite === 'temple' && members.getRoster) {
+        renderRosterNow(members.getRoster())
+      }
+      members.onRoster(renderRosterNow)
       setupFullscreen()
     } catch (err) {
       console.error('3D mount failed:', err)

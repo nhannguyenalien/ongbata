@@ -143,6 +143,10 @@ export function setupGraveMembers(content, { site, familyId = null, isShare = fa
   const api = {
     links,
     canEdit,
+    loaded,
+    getRoster() {
+      return { links, familyMembers, canEdit }
+    },
     onChange(callback) {
       listeners.push(callback)
     },

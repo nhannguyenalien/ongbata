@@ -21,7 +21,7 @@ const graveyardViews = {
   screen: { position: [6, 4, 1], target: [0, 1.5, -10] },
 }
 
-function buildScene(scene, { inscription, rows, kind, slotCount }, redraw) {
+function buildScene(scene, { inscription, rows, kind, slotCount }, redraw, memberLinks = null) {
   const isClanPlot = kind === 'clan-plot'
   const ready = new THREE.TextureLoader()
   const obstacles = []
@@ -216,16 +216,14 @@ function buildScene(scene, { inscription, rows, kind, slotCount }, redraw) {
 
   box(170, .4, 170, 0, -.62, 0, lawn, false)
   let altarUrnPosition = null
-  let templeTiers = null
-  let setTierLabel = null
+  let dynamicTempleViews = null
   if (kind === 'temple') {
     const templeRes = buildTemple({
       scene, box, place, sign, molding, roof, urn, reliefPanel, stone, trim, earth,
-      slate, wood, red, tile, bronze, obstacles, grass, plaques, urnTargets, inscription, slotCount,
+      slate, wood, red, tile, bronze, obstacles, grass, plaques, urnTargets, inscription, slotCount, memberLinks,
     })
     altarUrnPosition = templeRes?.altarUrnPosition || null
-    templeTiers = templeRes?.templeTiers || null
-    setTierLabel = templeRes?.setTierLabel || null
+    dynamicTempleViews = templeRes?.dynamicViews || null
   } else if (kind === 'standard-plot') {
     const res = buildStandardPlot({
       scene, box, place, sign, roof, urn, reliefPanel, stone, trim, earth, wood, tile, obstacles, grass, grave, inscription, slotCount,
@@ -317,7 +315,7 @@ function buildScene(scene, { inscription, rows, kind, slotCount }, redraw) {
       canopy.rotation.y = angle
     }
   })
-  return { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, templeTiers, setTierLabel, extraDepth }
+  return { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, dynamicTempleViews, extraDepth }
 }
 
 export function mountGraveyard(container, content, model, initialGrave, graveMembers) {
@@ -627,7 +625,7 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     if (msgInput) msgInput.value = ''
     submitBtn.disabled = false
   })
-  const { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, templeTiers, setTierLabel, extraDepth } = buildScene(scene, model, render)
+  const { obstacles, plaques, urnTargets, mainUrnPosition, altarUrnPosition, dynamicTempleViews, extraDepth } = buildScene(scene, model, render, graveMembers?.links || null)
   const isClanPlot = model.kind === 'clan-plot'
   const isTemple = model.kind === 'temple'
   const isStandardPlot = model.kind === 'standard-plot'
@@ -636,7 +634,7 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     (isTemple && altarUrnPosition) ? altarUrnPosition : (mainUrnPosition || new THREE.Vector3(0, 0.55, isClanPlot ? -7.5 : -8.5))
   const slotLabel = model.slotLabel || (isTemple ? 'Bài vị' : 'Mộ số')
   const views = isTemple
-    ? templeViews
+    ? (dynamicTempleViews || templeViews)
     : isStandardPlot
       ? standardPlotViews
       : isGrandPlot
@@ -1023,10 +1021,12 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
   }
 
   function paintPlaque(plaque, graveId, member) {
+    const compact = plaques.length > 60
     const canvas = document.createElement('canvas')
-    canvas.width = 256
-    canvas.height = 384
+    canvas.width = compact ? 192 : 256
+    canvas.height = compact ? 288 : 384
     const ctx = canvas.getContext('2d')
+    if (compact) ctx.scale(0.75, 0.75)
     const templeStyle = Boolean(plaque.userData.isTempleTablet || isTemple)
 
     ctx.fillStyle = templeStyle ? '#5c1212' : '#151817'
@@ -1130,161 +1130,8 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     }
   }
 
-  // Temple Generation-Group Pagination (works seamlessly from 3 generations up to 15+ generations / 1000 members)
-  let templePages = []
-  let activeTemplePage = 0
-  const graveToTemplePage = new Map()
-  const templeGenBar = content.querySelector('#temple-gen-bar')
-  const templeGenTabs = content.querySelector('#temple-gen-tabs')
-
-  function buildTemplePages(links) {
-    const pages = []
-    graveToTemplePage.clear()
-    if (!templeTiers?.length || !links) return pages
-
-    const assigned = Object.entries(links)
-      .map(([grave, member]) => ({ graveId: Number(grave), member }))
-      .filter((x) => x.member)
-
-    if (assigned.length === 0) return pages
-
-    const byGen = new Map()
-    for (const item of assigned) {
-      const g = item.member.generation && item.member.generation < 90 ? Number(item.member.generation) : 99
-      if (!byGen.has(g)) byGen.set(g, [])
-      byGen.get(g).push(item)
-    }
-    const sortedGens = [...byGen.keys()].sort((a, b) => a - b)
-
-    // Build rows: each generation gets its own tier(s); if a generation exceeds tier capacity, chunk cleanly
-    const tierCount = templeTiers.length
-    const queue = sortedGens.map((g) => ({
-      gen: g,
-      items: byGen.get(g).sort((a, b) => a.graveId - b.graveId),
-      offset: 0,
-      part: 0,
-      totalParts: 0,
-    }))
-
-    while (queue.length > 0) {
-      const pageRows = []
-      const pageGens = new Set()
-
-      for (let t = 0; t < tierCount && queue.length > 0; t++) {
-        const cap = templeTiers[t].capacity
-        const cur = queue[0]
-        const remaining = cur.items.length - cur.offset
-        const take = Math.min(cap, remaining)
-        const slice = cur.items.slice(cur.offset, cur.offset + take)
-        const needsSplit = cur.offset > 0 || remaining > cap
-        cur.part += 1
-        cur.offset += take
-
-        const baseLabel = cur.gen < 90 ? `ĐỜI ${cur.gen}` : 'CÁC VỊ KHÁC'
-        const label = needsSplit ? `${baseLabel} (${cur.part})` : baseLabel
-        pageRows.push({ tierIndex: t, gen: cur.gen, label, items: slice })
-        pageGens.add(cur.gen)
-
-        if (cur.offset >= cur.items.length) {
-          queue.shift()
-        }
-      }
-
-      const gensArr = [...pageGens].filter((g) => g < 90).sort((a, b) => a - b)
-      let tabLabel
-      if (gensArr.length === 0) tabLabel = 'Các vị khác'
-      else if (gensArr.length === 1) tabLabel = `Đời ${gensArr[0]}`
-      else tabLabel = `Đời ${gensArr[0]} – ${gensArr[gensArr.length - 1]}`
-
-      const pageIndex = pages.length
-      // Ensure unique tab label if a single huge generation spans multiple pages
-      const sameCount = pages.filter((p) => p.baseTabLabel === tabLabel).length
-      const displayTab = sameCount > 0 ? `${tabLabel} (${sameCount + 1})` : tabLabel
-
-      for (const row of pageRows) {
-        for (const item of row.items) {
-          graveToTemplePage.set(String(item.graveId), pageIndex)
-        }
-      }
-      pages.push({ baseTabLabel: tabLabel, tabLabel: displayTab, rows: pageRows })
-    }
-
-    return pages
-  }
-
-  function renderTempleGenTabs() {
-    if (!templeGenBar || !templeGenTabs) return
-    if (!isTemple || templePages.length <= 1) {
-      templeGenBar.hidden = true
-      return
-    }
-    templeGenBar.hidden = false
-    templeGenTabs.replaceChildren()
-    templePages.forEach((page, idx) => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = `btn btn-sm ${idx === activeTemplePage ? 'btn-primary' : 'btn-outline-secondary'}`
-      btn.textContent = page.tabLabel
-      btn.setAttribute('aria-pressed', String(idx === activeTemplePage))
-      btn.addEventListener('click', () => {
-        applyTemplePage(idx)
-        render()
-      })
-      templeGenTabs.append(btn)
-    })
-  }
-
-  function applyTemplePage(pageIndex) {
-    if (!isTemple || !templeTiers?.length || templePages.length === 0) return
-    activeTemplePage = Math.max(0, Math.min(pageIndex, templePages.length - 1))
-    const page = templePages[activeTemplePage]
-
-    for (let t = 0; t < templeTiers.length; t++) {
-      const tier = templeTiers[t]
-      const row = page.rows.find((r) => r.tierIndex === t)
-      setTierLabel?.(t, row ? row.label : '')
-
-      for (let i = 0; i < tier.slots.length; i++) {
-        const slot = tier.slots[i]
-        const item = row?.items[i]
-        if (item) {
-          slot.root.visible = true
-          slot.plaque.userData.graveId = item.graveId
-          slot.plaque.userData.generationLabel = row.label
-          paintPlaque(slot.plaque, item.graveId, item.member)
-        } else {
-          slot.root.visible = false
-          slot.plaque.userData.graveId = null
-        }
-      }
-    }
-    renderTempleGenTabs()
-  }
-
-  function syncTempleFinderAll() {
-    if (!isTemple || !graveMembers?.links) return
-    const prev = finder.value
-    while (finder.options.length > 1) finder.remove(1)
-    const entries = Object.entries(graveMembers.links)
-      .map(([g, m]) => ({ graveId: Number(g), member: m }))
-      .filter((x) => x.member)
-      .sort((a, b) => (a.member.generation ?? 99) - (b.member.generation ?? 99) || a.graveId - b.graveId)
-    for (const { graveId } of entries) {
-      finder.add(new Option(labelGrave(graveId), graveId))
-    }
-    if (prev && [...finder.options].some((o) => o.value === prev)) finder.value = prev
-  }
-
   function focusGrave(value) {
-    if (isTemple && templePages.length > 0 && graveToTemplePage.has(String(value))) {
-      const targetPage = graveToTemplePage.get(String(value))
-      if (targetPage !== activeTemplePage) {
-        applyTemplePage(targetPage)
-      }
-    }
-    const plaque = plaques.find(
-      ({ userData, parent }) => String(userData.graveId) === String(value) && (!parent || parent.visible)
-    )
+    const plaque = plaques.find(({ userData }) => String(userData.graveId) === String(value))
     if (!plaque) {
       showGrave(null)
       return
@@ -1311,32 +1158,7 @@ export function mountGraveyard(container, content, model, initialGrave, graveMem
     paintPlaque(plaque, graveId, graveMembers?.links[graveId])
     finder.add(new Option(labelGrave(graveId), graveId))
   }
-
-  let templeSyncQueued = false
-  function scheduleTempleSync() {
-    if (templeSyncQueued) return
-    templeSyncQueued = true
-    queueMicrotask(() => {
-      templeSyncQueued = false
-      if (!isTemple || !templeTiers?.length) return
-      templePages = buildTemplePages(graveMembers?.links)
-      if (templePages.length > 0) {
-        applyTemplePage(Math.min(activeTemplePage, templePages.length - 1))
-        syncTempleFinderAll()
-        render()
-      }
-    })
-  }
-
-  if (isTemple && templeTiers?.length && graveMembers?.onRoster) {
-    graveMembers.onRoster(() => scheduleTempleSync())
-  }
-
   graveMembers?.onChange((grave) => {
-    if (isTemple && templeTiers?.length) {
-      scheduleTempleSync()
-      return
-    }
     const plaque = plaques.find(({ userData }) => userData.graveId === grave)
     if (plaque) paintPlaque(plaque, grave, graveMembers.links[grave])
     const option = [...finder.options].find(({ value }) => value === String(grave))
