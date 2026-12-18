@@ -100,52 +100,59 @@ export function buildTemple({
     })
   }
 
-  // 2. Compute tablet scales (Đời 1 LARGEST -> lower generations progressively smaller, always crisp >= 0.68)
+  // 2. Compute tablet scales (Đời 1 LARGEST -> lower generations progressively smaller)
+  // For large clans (8+ generations), keep vertical height sleek so the temple maintains a majestic
+  // wide horizontal Vietnamese Imperial Palace silhouette (width : height ~ 2.4 : 1) instead of a tall box.
   const tierCount = tiers.length
+  const isGrandClan = tierCount >= 7
+  const topScale = isGrandClan ? 1.06 : 1.22
+  const botScale = isGrandClan ? 0.56 : 0.70
   const tierScales = tiers.map((_, idx) => {
     if (tierCount === 1) return 1.2
-    const ratio = idx / (tierCount - 1) // 0 for Đời 1 (top) -> 1 for lowest generation (front)
-    return Number((1.22 - ratio * 0.52).toFixed(3)) // 1.22 -> 0.70
+    const ratio = idx / (tierCount - 1)
+    return Number((topScale - ratio * (topScale - botScale)).toFixed(3))
   })
 
   // Compute exact step rises from front tier (rise = 0) up to Đời 1 so ZERO tablets are ever occluded
   const tierRises = new Array(tierCount).fill(0)
+  const stepClearance = isGrandClan ? 0.06 : 0.12
   for (let t = tierCount - 2; t >= 0; t--) {
-    const frontFullH = 0.8 * tierScales[t + 1]
-    tierRises[t] = tierRises[t + 1] + frontFullH + 0.12
+    const frontFullH = 0.78 * tierScales[t + 1]
+    tierRises[t] = tierRises[t + 1] + frontFullH + stepClearance
   }
-  const topTabletTopY = 0.84 + 0.96 + 0.09 + tierRises[0] + 0.85 * tierScales[0]
+  const topTabletTopY = 0.84 + 0.96 + 0.09 + tierRises[0] + 0.82 * tierScales[0]
 
-  // 3. Auto-scale altar & temple hall dimensions to fit ALL generations & ALL members gracefully
-  const requiredTierWidth = Math.max(
-    ...tiers.map((tier, idx) => {
-      const s = tierScales[idx]
-      const pitch = Math.max(0.68 * s, 0.58)
-      return tier.slotIds.length * pitch + 2.6
-    }),
-    10.6
-  )
-  const altarWidth = Math.min(34.0, Math.max(10.6, requiredTierWidth))
-  const tierStepZ = tierCount <= 4 ? 0.68 : tierCount <= 8 ? 0.58 : 0.5
+  // 3. Auto-scale altar & temple hall dimensions with classic wide Imperial proportions (width >= 2.3 * wallH)
+  const tierNaturalWidths = tiers.map((tier, idx) => {
+    const s = tierScales[idx]
+    const pitch = Math.max(0.66 * s, 0.54)
+    return Math.max(3.6, tier.slotIds.length * pitch + 2.2)
+  })
+  // Monotonically non-decreasing tapered pyramid widths from top (Đời 1) down to front (Đời N)
+  const tierStepWidths = [...tierNaturalWidths]
+  for (let t = 1; t < tierCount; t++) {
+    tierStepWidths[t] = Math.max(tierStepWidths[t], tierStepWidths[t - 1] + 0.55)
+  }
+  const altarWidth = Math.min(34.0, Math.max(10.8, tierStepWidths[tierCount - 1] + 0.8))
+  const tierStepZ = tierCount <= 4 ? 0.68 : tierCount <= 8 ? 0.54 : 0.44
   const altarDepth = Math.max(2.65, (tierCount - 1) * tierStepZ + 1.05)
 
-  const hallInnerW = Math.max(15.8, altarWidth + 4.8)
+  // Hall wall height stays sleek; hall width expands to keep majestic horizontal 2.3:1 imperial palace ratio
+  const hallWallH = Math.max(4.6, topTabletTopY - 0.8 + 1.25)
+  const hallInnerW = Math.min(40.0, Math.max(16.0, altarWidth + 5.6, hallWallH * 2.35))
   const hallHalfW = hallInnerW / 2
   activeHallHalfW = hallHalfW + 0.5
 
   // Keep front of hall anchored around z = -0.4 so the courtyard, lotus pond, and dragon stairs stay seamlessly aligned
   const frontColZ = -0.4
   const offeringD = 0.96
-  const offeringZ = -4.65
+  const offeringZ = -4.55
   const altarFrontZ = offeringZ - offeringD / 2 - 0.55
   const altarCenterZ = altarFrontZ - altarDepth / 2
   const altarBackZ = altarFrontZ - altarDepth
   const backWallZ = Math.min(-9.85, altarBackZ - 0.95)
   const hallDepth = frontColZ - backWallZ + 0.65
   const hallCenterZ = (frontColZ + backWallZ) / 2
-
-  // Hall wall height scales smoothly with the tallest tier so the roof & Hoành Phi always sit majestically above Đời 1
-  const hallWallH = Math.max(4.5, topTabletTopY - 0.8 + 1.55)
   const beamY = 0.8 + hallWallH - 0.05
 
   // Materials
@@ -265,32 +272,8 @@ export function buildTemple({
     obstacles.push([sx - 0.3, sx + 0.3, backWallZ, 0.3])
   }
 
-  // Crimson Lacquer & Gold Imperial Pillars (front row only + outer side rows so NOTHING blocks the grand altar!)
-  const bayCount = hallInnerW <= 17 ? 3 : hallInnerW <= 25 ? 5 : 7
-  const colPositions = []
-  const outerColX = hallHalfW - 1.5
-  for (let i = 0; i <= bayCount; i++) {
-    colPositions.push(-outerColX + (i * (outerColX * 2)) / bayCount)
-  }
-  const colGeo = new THREE.CylinderGeometry(0.22, 0.25, hallWallH, 18)
-  const goldBandGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.14, 18)
-  for (const x of colPositions) {
-    place(colGeo, lacquerRed, x, wallCenterY, frontColZ)
-    place(new THREE.CylinderGeometry(0.35, 0.39, 0.22, 18), stone, x, 0.94, frontColZ)
-    place(goldBandGeo, goldTrim, x, 1.2, frontColZ)
-    place(goldBandGeo, goldTrim, x, beamY - 0.15, frontColZ)
-    obstacles.push([x - 0.32, x + 0.32, frontColZ - 0.32, frontColZ + 0.32])
-  }
-
-  // Imperial Couplets on the 2 central front columns
-  const midIdx = Math.floor(bayCount / 2)
-  const leftCenterColX = colPositions[midIdx]
-  const rightCenterColX = colPositions[midIdx + 1]
-  addImperialCouplet(scene, ['TỔ', 'CÔNG', 'TÔNG', 'ĐỨC', 'THIÊN', 'NIÊN', 'THỊNH'], leftCenterColX, 3.1, frontColZ + 0.26)
-  addImperialCouplet(scene, ['TỬ', 'HIẾU', 'TÔN', 'HIỀN', 'VẠN', 'ĐẠI', 'VINH'], rightCenterColX, 3.1, frontColZ + 0.26)
-
-  // Group for front roof/lintel/valances that hides cleanly in "Toàn bộ bài vị" view
-  // so 100% of ALL generations (even 14-15 tiers tall) are completely unobstructed!
+  // Group for front roof/lintel/valances + inner pillars that hides cleanly in "Toàn bộ bài vị" view
+  // so 100% of ALL generations are completely unobstructed with ZERO pillars slicing across the tablets!
   const facadeCutawayGroup = new THREE.Group()
   scene.add(facadeCutawayGroup)
 
@@ -303,26 +286,60 @@ export function buildTemple({
     return m
   }
 
-  // Gilded Imperial Valances across every front bay
+  // Always 4 classic, stout crimson lacquer pillars (3 gian truyền thống: 2 cột biên ngoài + 2 cột gian giữa)
+  // Thickness scales proportionally with wall height so pillars never look skinny or crowded!
+  const outerColX = hallHalfW - 1.35
+  const innerColX = Math.max(2.8, hallHalfW * 0.36)
+  const colPositions = [-outerColX, -innerColX, innerColX, outerColX]
+  const bayCount = 3
+  const colRadiusTop = Math.min(0.38, Math.max(0.24, hallWallH * 0.042))
+  const colRadiusBot = colRadiusTop * 1.12
+  const colGeo = new THREE.CylinderGeometry(colRadiusTop, colRadiusBot, hallWallH, 20)
+  const baseGeoCol = new THREE.CylinderGeometry(colRadiusBot * 1.4, colRadiusBot * 1.55, 0.24, 20)
+  const goldBandGeo = new THREE.CylinderGeometry(colRadiusBot * 1.06, colRadiusBot * 1.06, 0.16, 20)
+
+  colPositions.forEach((x, idx) => {
+    const isInner = idx === 1 || idx === 2
+    const targetGroup = isInner ? facadeCutawayGroup : scene
+    const colMesh = new THREE.Mesh(colGeo, lacquerRed)
+    colMesh.position.set(x, wallCenterY, frontColZ)
+    colMesh.castShadow = true
+    colMesh.receiveShadow = true
+    const baseMesh = new THREE.Mesh(baseGeoCol, stone)
+    baseMesh.position.set(x, 0.94, frontColZ)
+    const lowBand = new THREE.Mesh(goldBandGeo, goldTrim)
+    lowBand.position.set(x, 1.24, frontColZ)
+    const topBand = new THREE.Mesh(goldBandGeo, goldTrim)
+    topBand.position.set(x, beamY - 0.18, frontColZ)
+    targetGroup.add(colMesh, baseMesh, lowBand, topBand)
+    obstacles.push([x - colRadiusBot - 0.1, x + colRadiusBot + 0.1, frontColZ - 0.35, frontColZ + 0.35])
+  })
+
+  // Imperial Couplets on the 2 central front columns (part of cutaway group so they don't block tablets in Toàn bộ bài vị)
+  const coupletY = Math.min(3.5, 0.8 + hallWallH * 0.5)
+  addImperialCouplet(facadeCutawayGroup, ['TỔ', 'CÔNG', 'TÔNG', 'ĐỨC', 'THIÊN', 'NIÊN', 'THỊNH'], -innerColX, coupletY, frontColZ + colRadiusBot + 0.04)
+  addImperialCouplet(facadeCutawayGroup, ['TỬ', 'HIẾU', 'TÔN', 'HIỀN', 'VẠN', 'ĐẠI', 'VINH'], innerColX, coupletY, frontColZ + colRadiusBot + 0.04)
+
+  // Gilded Imperial Valances across the 3 classic bays
   for (let i = 0; i < bayCount; i++) {
     const bx = (colPositions[i] + colPositions[i + 1]) / 2
-    const bw = Math.abs(colPositions[i + 1] - colPositions[i]) - 0.35
-    addGildedValance(facadeCutawayGroup, bx, beamY - 0.65, frontColZ - 0.05, bw, 0.88)
+    const bw = Math.abs(colPositions[i + 1] - colPositions[i]) - colRadiusTop * 2.2
+    addGildedValance(facadeCutawayGroup, bx, beamY - 0.65, frontColZ - 0.05, bw, 0.92)
   }
 
   // Top tie beam across the front facade
-  cutawayBox(hallInnerW - 0.2, 0.38, 0.38, 0, beamY, frontColZ, lacquerRed)
-  cutawayBox(hallInnerW - 0.2, 0.08, 0.4, 0, beamY - 0.2, frontColZ, goldTrim)
+  cutawayBox(hallInnerW - 0.2, 0.44, 0.44, 0, beamY, frontColZ, lacquerRed)
+  cutawayBox(hallInnerW - 0.2, 0.1, 0.46, 0, beamY - 0.24, frontColZ, goldTrim)
 
-  // Two-Tier Hue Imperial Glazed Yellow Roof (scales dynamically with hallInnerW, hallDepth, and beamY!)
-  const roofWidth = hallInnerW + 2.0
-  const halfSlopeD = hallDepth / 2 + 1.65
+  // Two-Tier Hue Imperial Glazed Yellow Roof with generous sweeping overhangs!
+  const roofWidth = hallInnerW + 3.2
+  const halfSlopeD = hallDepth / 2 + 2.2
   const slopeAngle = 0.32
-  const lowerRoofBaseY = beamY + 0.85
+  const lowerRoofBaseY = beamY + 0.95
   for (const side of [-1, 1]) {
     const lowerSlope = cutawayBox(
       roofWidth,
-      0.26,
+      0.28,
       halfSlopeD,
       0,
       lowerRoofBaseY,
@@ -331,40 +348,42 @@ export function buildTemple({
     )
     lowerSlope.rotation.x = side * slopeAngle
   }
-  const upperW = roofWidth * 0.76
-  const upperY = lowerRoofBaseY + halfSlopeD * 0.16 + 0.35
-  cutawayBox(upperW, 0.72, Math.max(3.4, hallDepth * 0.32), 0, upperY, hallCenterZ, lacquerRed)
-  const upperSlopeD = Math.max(2.7, hallDepth * 0.26)
+  const upperW = roofWidth * 0.74
+  const upperY = lowerRoofBaseY + halfSlopeD * 0.16 + 0.4
+  cutawayBox(upperW, 0.78, Math.max(3.6, hallDepth * 0.32), 0, upperY, hallCenterZ, lacquerRed)
+  const upperSlopeD = Math.max(2.9, hallDepth * 0.27)
   for (const side of [-1, 1]) {
     const upperSlope = cutawayBox(
-      upperW + 0.6,
-      0.22,
+      upperW + 0.8,
+      0.24,
       upperSlopeD,
       0,
-      upperY + 0.7,
+      upperY + 0.75,
       hallCenterZ + side * (upperSlopeD * 0.42),
       imperialRoof
     )
     upperSlope.rotation.x = side * 0.32
   }
-  const ridgeY = upperY + 0.7 + upperSlopeD * 0.18
-  cutawayBox(upperW + 0.6, 0.28, 0.44, 0, ridgeY, hallCenterZ, goldTrim)
+  const ridgeY = upperY + 0.75 + upperSlopeD * 0.18
+  cutawayBox(upperW + 0.8, 0.3, 0.46, 0, ridgeY, hallCenterZ, goldTrim)
 
   // Lưỡng Long Chầu Nguyệt + Phoenix Eaves
-  addTwinDragonsCrest(facadeCutawayGroup, 0, ridgeY + 0.15, hallCenterZ, 1.75)
-  addPhoenixEaves(facadeCutawayGroup, 0, ridgeY - 0.08, hallCenterZ, upperW / 2, 1.32)
-  addPhoenixEaves(facadeCutawayGroup, 0, beamY + 0.05, frontColZ + 1.6, roofWidth / 2 - 0.3, 1.25)
-  addPhoenixEaves(facadeCutawayGroup, 0, beamY + 0.05, backWallZ - 0.75, roofWidth / 2 - 0.3, 1.15)
+  const crestScale = Math.min(2.4, Math.max(1.65, hallInnerW * 0.085))
+  addTwinDragonsCrest(facadeCutawayGroup, 0, ridgeY + 0.15, hallCenterZ, crestScale)
+  addPhoenixEaves(facadeCutawayGroup, 0, ridgeY - 0.08, hallCenterZ, upperW / 2, 1.38)
+  addPhoenixEaves(facadeCutawayGroup, 0, beamY + 0.05, frontColZ + 1.85, roofWidth / 2 - 0.3, 1.32)
+  addPhoenixEaves(facadeCutawayGroup, 0, beamY + 0.05, backWallZ - 0.85, roofWidth / 2 - 0.3, 1.2)
 
   // Carved Dragon & Phoenix architectural relief frieze above central temple bay
-  const frieze = reliefPanel('/heritage-textures/dragon-phoenix-lintel.jpg', 4.6, 1.38, 0, beamY + 0.58, frontColZ + 0.26)
+  const friezeW = Math.min(6.4, Math.max(4.6, innerColX * 1.15))
+  const frieze = reliefPanel('/heritage-textures/dragon-phoenix-lintel.jpg', friezeW, friezeW * 0.3, 0, beamY + 0.62, frontColZ + 0.3)
   if (frieze) facadeCutawayGroup.add(frieze)
 
   // Hanging Hue Imperial Red Silk Lanterns along the front veranda
-  const lanternCount = Math.min(10, Math.max(6, bayCount * 2))
+  const lanternCount = Math.min(8, Math.max(6, Math.round(hallInnerW / 3.4)))
   for (let i = 0; i < lanternCount; i++) {
     const frac = i / (lanternCount - 1) - 0.5
-    addHangingLantern(facadeCutawayGroup, frac * (hallInnerW - 3.4), beamY - 0.35, 0.32, 1.0)
+    addHangingLantern(facadeCutawayGroup, frac * (hallInnerW - 3.6), beamY - 0.38, 0.35, 1.05)
   }
 
   // Grand Golden Horizontal Plaque (Hoành phi)
@@ -386,10 +405,10 @@ export function buildTemple({
   bctx.fillText(inscription || 'NHÀ THỜ TỘC', 512, 132, 920)
   const boardMap = new THREE.CanvasTexture(boardCanvas)
   boardMap.colorSpace = THREE.SRGBColorSpace
-  const innerBoard = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.2), new THREE.MeshBasicMaterial({ map: boardMap }))
-  innerBoard.position.set(0, beamY - 0.72, frontColZ - 0.85)
+  const innerBoard = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), new THREE.MeshBasicMaterial({ map: boardMap }))
+  innerBoard.position.set(0, beamY - 0.75, frontColZ - 0.85)
   facadeCutawayGroup.add(innerBoard)
-  const frontSign = sign(inscription || 'NHÀ THỜ TỘC', 0, beamY - 0.55, frontColZ + 0.23, 4.2, 0.84)
+  const frontSign = sign(inscription || 'NHÀ THỜ TỘC', 0, beamY - 0.58, frontColZ + 0.28, 4.6, 0.92)
   if (frontSign) facadeCutawayGroup.add(frontSign)
 
   // 4. Single Grand Confucian Ancestral Altar (1 Bàn thờ Nho giáo duy nhất — Hiện ĐẦY ĐỦ 100% các đời!)
@@ -554,8 +573,9 @@ export function buildTemple({
     const s = tierScales[t]
     const rise = tierRises[t]
     const rowZ = backTierZ + t * tierStepZ
-    const stepWidth = altarWidth - 0.24
-    const stepDepth = Math.min(0.62, Math.max(0.38, tierStepZ + 0.06))
+    // Graceful tapered Confucian pyramid dais (narrower & solemn at Đời 1, widening smoothly down to Đời N)
+    const stepWidth = Math.min(altarWidth - 0.24, Math.max(4.4, tierStepWidths[t]))
+    const stepDepth = Math.min(0.62, Math.max(0.36, tierStepZ + 0.06))
 
     if (rise > 0.01) {
       box(stepWidth, rise, stepDepth, 0, altarTopY + 0.09 + rise / 2, rowZ, darkWood)
